@@ -1,4 +1,5 @@
 import { ActorBaseData, createCharacteristicField } from "./actor-base-data.js";
+import { MGT2Helper } from "../helper.js";
 
 const fields = foundry.data.fields;
 
@@ -13,9 +14,34 @@ const OVERFLOW_DAMAGE = "6d6";
  * registry entry, and a critical track keyed by location.
  * @extends {ActorBaseData}
  */
+/**
+ * The card a critical applied on the sheet posts to the referee: its location and severity, what
+ * the cell does (the one-off parts are applied by hand), the damage it rolled and the tenths crossed.
+ */
+export async function postCriticalCard(actor, { headline, effect = null, result }) {
+    const lines = [headline];
+    if (effect) lines.push(effect);
+    if (result?.damage) {
+        lines.push(game.i18n.format("MGT2.Chat.Damage.CriticalDamage", { name: actor.name, damage: result.damage.total }));
+    }
+    if (result?.crossings > 0) {
+        lines.push(MGT2Helper.plural("MGT2.Chat.Damage.SustainedRaised", result.crossings,
+            { name: actor.name, n: result.crossings }));
+    }
+    const escape = foundry.utils.escapeHTML;
+    return ChatMessage.create({
+        speaker: ChatMessage.getSpeaker({ actor }),
+        whisper: ChatMessage.getWhisperRecipients("GM").map(user => user.id),
+        content: `<div class="mgt2 card">${lines.map(line => `<p class="bare">${escape(line)}</p>`).join("")}</div>`
+    });
+}
+
 export class CraftData extends ActorBaseData {
 
     static DEFAULT_DAMAGE_ORDER = ["hull"];
+
+    /** Core folios 140 and 168: an Effect 6+ hit can still bounce off a craft's armour. @inheritDoc */
+    static EFFECT_FLOOR = false;
 
     /** The critical table this craft rolls on — `MGT2.VehicleCriticals` or `MGT2.ShipCriticals`. */
     static CRITICALS = {};
@@ -85,7 +111,9 @@ export class CraftData extends ActorBaseData {
     sustainedCrossings(before, after) {
         const step = this.constructor.SUSTAINED_FRACTION * this.characteristics.hull.max;
         if (!(step > 0)) return 0;
-        return Math.floor(after / step) - Math.floor(before / step);
+        // The wound runs past the hull, the ladder stops at it: a wreck takes no forty-third critical.
+        const max = this.characteristics.hull.max;
+        return Math.floor(Math.min(after, max) / step) - Math.floor(Math.min(before, max) / step);
     }
 
     get sustainedCrossed() {
@@ -144,7 +172,7 @@ export class CraftData extends ActorBaseData {
      * @param {number} severity   1–6, normally `severityFor(effect)`
      * @returns {Promise<{location: string, severity: number, overflow: Roll|null}|null>}
      */
-    async applyCritical(location, severity) {
+    async applyCritical(location, severity, { cellDamage = true } = {}) {
         const current = this.criticals?.[location];
         if (current === undefined) return null;
         const reset = this.criticalAppliedChanges(location);
@@ -152,14 +180,19 @@ export class CraftData extends ActorBaseData {
         if (current >= MAX_SEVERITY) {
             const roll = await new Roll(OVERFLOW_DAMAGE).roll();
             if (!foundry.utils.isEmpty(reset)) await this.parent.update(reset);
-            await this.parent.system.applyDamage(roll.total, { ignoreArmour: true });
-            return { location, severity: current, overflow: roll };
+            const hit = await this.parent.system.applyDamage(roll.total, { ignoreArmour: true });
+            return { location, severity: current, overflow: roll, damage: null, crossings: hit?.crossings ?? 0 };
         }
 
         const wanted = Math.min(MAX_SEVERITY, Math.max(1, Math.trunc(severity) || 0));
         const next = Math.min(MAX_SEVERITY, Math.max(wanted, current + 1));
         await this.parent.update({ [`system.criticals.${location}`]: next, ...reset });
-        return { location, severity: next, overflow: null };
+        // Core folios 140 and 170: a cell's own damage, the Hull's 1D to 6D, ignores armour like the 6D.
+        const dice = this.parent.system.criticalEffect(location)?.damage;
+        if ((typeof dice !== "string") || !cellDamage) return { location, severity: next, overflow: null, damage: null, crossings: 0 };
+        const damage = await new Roll(dice.replace(/(\d*)D(\d*)/gi, (m, n, f) => `${n || 1}d${f || 6}`)).roll();
+        const hit = await this.parent.system.applyDamage(damage.total, { ignoreArmour: true });
+        return { location, severity: next, overflow: null, damage, crossings: hit?.crossings ?? 0 };
     }
 
     /** What else a new critical on `location` writes, merged into its update. */

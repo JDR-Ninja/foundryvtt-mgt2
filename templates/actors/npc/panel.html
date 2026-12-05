@@ -68,10 +68,11 @@
 				<span class="lbl">{{localize 'MGT2.Actor.npc.SpeedSwim'}} ({{localize 'MGT2.Actor.npc.Metres'}})</span>
 				{{formInput systemFields.speed.fields.swim name="system.speed.swim" value=system.speed.swim classes="f num"}}
 			</label>
-			{{! A Speed Band and not metres: `Flyer (X)` names "a maximum Speed Band" (Core p.85). }}
+			{{! A Speed Band and not metres: `Flyer (X)` names "a maximum Speed Band" (Core p.85). The trait is the
+			    fact, so the select has no name: NpcActorSheet#setFly writes the trait. }}
 			<label>
 				<span class="lbl">{{localize 'MGT2.Actor.npc.SpeedFly'}} ({{localize 'MGT2.Actor.npc.SpeedBand'}})</span>
-				<select class="f" name="system.speed.fly" data-dtype="Number">
+				<select class="f" data-fly>
 					<option value="">&mdash;</option>
 					{{#each choices.speedBands as |label key|}}
 					<option value="{{@index}}"{{#if (eq @index ../system.speed.fly)}} selected{{/if}}>{{localize label}}</option>
@@ -93,7 +94,7 @@
 			<h3>{{localize 'MGT2.Actor.npc.Attacks'}}</h3>
 			<span class="count">{{naturals.length}}</span>
 			{{#if isCreature}}<i class="fa-solid fa-circle-info note" data-tooltip="{{localize 'MGT2.Actor.npc.NaturalHint'}}"></i>{{/if}}
-			<a class="add edit-only" data-action="itemCreate" data-type-item="weapon" data-create-name="{{localize 'MGT2.Actor.NewWeapon'}}" data-tooltip="{{localize 'MGT2.Actor.AddWeapon'}}"><i class="fa-solid fa-plus"></i></a>
+			<a class="add edit-only" data-action="itemCreate" data-type-item="weapon" data-natural="true" data-create-name="{{localize 'MGT2.Actor.NewAttack'}}" data-tooltip="{{localize 'MGT2.Actor.AddWeapon'}}"><i class="fa-solid fa-plus"></i></a>
 		</div>
 		{{#if naturals.length}}
 		<ul class="attacks">
@@ -162,7 +163,8 @@
 		</div>
 		<div class="stat{{#unless npc.size.band}} none{{/unless}}"{{#if npc.size.band}} data-tooltip="{{localize (ifThen npc.size.agrees 'MGT2.Actor.npc.SizeAgrees' 'MGT2.Actor.npc.SizeAdvisory')}}"{{/if}}>
 			<dt>{{localize 'MGT2.Actor.npc.SizeRecommended'}}</dt>
-			<dd class="word">{{#if npc.size.band}}{{showDM npc.size.band.dm}} · {{npc.size.band.damage}}{{else}}&mdash;{{/if}}</dd>
+			<dd class="word">{{#if npc.size.band}}{{showDM npc.size.band.dm}} · {{npc.size.band.damage}}{{else}}&mdash;{{/if}}
+				{{#unless npc.size.agrees}}<a class="applysize edit-only" data-action="applySize" data-tooltip="{{localize 'MGT2.Actor.npc.SizeApply'}}"><i class="fa-solid fa-check"></i></a>{{/unless}}</dd>
 		</div>
 	</dl>
 	{{/if}}

@@ -149,6 +149,8 @@ export class ItemData extends PhysicalItemData {
             // Bandwidth shown" — a choice, so it is stored, and null runs at the printed figure.
             runAt: new fields.NumberField({ required: false, initial: null, nullable: true, min: 0, integer: true }),
             effect: new fields.StringField({ required: false, blank: true, trim: true, initial: "" }),
+            // CSC folio 70: an Expert package mimics the one skill named when it was bought.
+            skill: new fields.StringField({ required: false, blank: true, trim: true, initial: "" }),
             computerId: new fields.StringField({ required: false, blank: true, initial: "" })
         });
         return schema;

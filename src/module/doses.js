@@ -4,6 +4,9 @@ import { MGT2Helper } from "./helper.js";
 /** What a dose leaves on the effect it creates, so the row can offer to end it. */
 export const DOSE_FLAG = "dose";
 
+/** Drugs a dose is being taken from on this client: a second click waits on nothing and takes nothing. */
+const taking = new Set();
+
 /** A dose of a drug, which is a *consumption* and not a possession. */
 export class Doses {
 
@@ -20,18 +23,26 @@ export class Doses {
             ui.notifications.warn(game.i18n.localize("MGT2.Doses.NeedsOwner"));
             return null;
         }
+        if ( taking.has(drug.uuid) ) return null;
         if ( !(drug.system.quantity > 0) ) {
             ui.notifications.warn(game.i18n.format("MGT2.Doses.None", { name: drug.name }));
             return null;
         }
 
-        const onset = await Doses.interval(drug.system.onset);
-        const duration = await Doses.interval(drug.system.duration);
-        const effects = await Doses.#apply(drug, onset, duration);
-        await drug.update({ "system.quantity": drug.system.quantity - 1 });
-        const doses = await Doses.#count(actor, drug);
-        await Doses.#card(drug, { onset, duration, doses });
-        return effects;
+        taking.add(drug.uuid);
+        try {
+            // Spent before the effects land, so the dose is paid for once whatever answers first.
+            await drug.update({ "system.quantity": drug.system.quantity - 1 });
+            const onset = await Doses.interval(drug.system.onset);
+            const duration = await Doses.interval(drug.system.duration);
+            const effects = await Doses.#apply(drug, onset, duration);
+            const doses = await Doses.#count(actor, drug);
+            await Doses.#card(drug, { onset, duration, doses });
+            return effects;
+        }
+        finally {
+            taking.delete(drug.uuid);
+        }
     }
 
     /** End a dose and run whatever the drug leaves behind. */
@@ -77,13 +88,15 @@ export class Doses {
     static async interval(text) {
         // The `D` has to sit against its count: with a space allowed, "2 days" reads as a `2d`
         // expression and loses its own unit to the dice.
-        const match = /^\s*(\d+(?:[dD]\d*)?(?:\s*[+-]\s*\d+)?)\s*(\p{L}+)/u.exec(String(text ?? ""));
+        // CSC p.93-97 also prints a multiple, "2D x 3 hours"; a count spelled in words stays prose.
+        const printed = String(text ?? "");
+        const match = /^\s*(\d+(?:[dD]\d*)?(?:\s*[+-]\s*\d+)?)\s*(?:[x×]\s*(\d+)\s*)?(\p{L}+)/u.exec(printed);
         if ( !match ) return null;
-        const unit = Doses.#unit(match[2]);
+        const unit = Doses.#unit(match[3]);
         if ( !unit ) return null;
         const formula = MGT2Helper.damageFormula(match[1]);
         if ( !Roll.validate(formula) ) return null;
-        const count = (await new Roll(formula).roll()).total;
+        const count = (await new Roll(formula).roll()).total * Number(match[2] ?? 1);
         if ( !(count > 0) ) return null;
         return { value: count * unit.per, units: unit.unit };
     }

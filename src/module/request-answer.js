@@ -61,6 +61,7 @@ export async function answerRequest(message, lineId, { prompt = false } = {}) {
 
     // One click, no dialog. A power keeps its dialog: folio 229's reach is a spend, not a DM, and
     // there is no other surface on which to decline it.
+    RollPromptHelper.seedExpert(rollOptions);
     const direct = !prompt && (asked.chars.length === 1) && !talent
         && (asked.skillMode !== "open") && (read.skillItem !== UNRESOLVED);
     const data = direct
@@ -239,11 +240,11 @@ function directAnswer(request, read, actor, rollOptions, chain, asked) {
     // The prompt opens with every standing modifier ticked, so a click that skipped the dialog has
     // to tick them too — and a source whose rule names the checks it reaches follows the select
     // that decides them, exactly as `#scoped` does on the form.
+    const target = MGT2Helper.getEffectTarget(asked.difficulty).value;
     for ( const source of rollOptions.checkModifiers ) {
-        const scoped = source.characteristics ? source.characteristics.includes(characteristic)
-            : (source.skills
-                ? RollPromptHelper.skillScope(source, rollOptions.imposed.skillName).includes(skill) : true);
-        data[`check-${source.key}`] = scoped;
+        data[`check-${source.key}`] = (!source.characteristics || source.characteristics.includes(characteristic))
+            && (!source.skills || RollPromptHelper.skillScope(source, rollOptions.imposed.skillName).includes(skill))
+            && !(target > (source.ceiling || Infinity));
     }
     return data;
 }

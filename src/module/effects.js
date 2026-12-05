@@ -216,20 +216,31 @@ function canSync(actor) {
 
 const syncing = new Set();
 
+/** Actors whose states moved again while a sync ran: that sync runs once more instead of dropping the change. */
+const resync = new Set();
+
+/** Whether the combat tracker marked this actor defeated, which keeps core's skull whatever its states say. */
+function markedDefeated(actor) {
+  return game.combats.some(combat => combat.combatants.some(c => c.defeated && (c.actor?.uuid === actor.uuid)));
+}
+
 /** Bring the status icons back in step with the states behind them. */
 export async function syncStatuses(actor) {
-  if ( !canSync(actor) || syncing.has(actor.uuid) ) return;
+  if ( !canSync(actor) ) return;
+  if ( syncing.has(actor.uuid) ) return void resync.add(actor.uuid);
   syncing.add(actor.uuid);
   try {
     for ( const [key, statusId] of [...DERIVED_STATES, ...STORED_STATES] ) {
       if ( !(key in actor.system.states) ) continue;
       const wanted = actor.system.states[key] === true;
       if ( wanted === actor.statuses.has(statusId) ) continue;
+      if ( !wanted && (statusId === CONFIG.specialStatusEffects.DEFEATED) && markedDefeated(actor) ) continue;
       await actor.toggleStatusEffect(statusId, { active: wanted });
     }
   } finally {
     syncing.delete(actor.uuid);
   }
+  if ( resync.delete(actor.uuid) ) return syncStatuses(actor);
 }
 
 /**
@@ -239,6 +250,8 @@ export async function syncStatuses(actor) {
 async function onStatusToggled(effect, active) {
   const actor = effect.target;
   if ( !(actor instanceof Actor) || !canSync(actor) ) return;
+  // An icon the sync itself placed answers a state already written, and must not write it back.
+  if ( syncing.has(actor.uuid) ) return;
 
   // Any other effect can have moved a derived state — and a hand-placed derived icon is taken back
   // by the same pass, because that icon is a readout and not an input.

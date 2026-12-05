@@ -19,9 +19,11 @@ import { RollPromptHelper } from "../roll-prompt.js";
 import { GuideButtonMixin } from "../guide.js";
 import { Rules } from "../rules.js";
 import { SheetModeMixin } from "../sheet-mode.js";
-import { appendTraitText, bindTraitInput, formatTrait, prepareTraitBlock, refreshTraitNumbers, traitConditional,
-  traitGloss } from "../traits.js";
+import { appendTraitText, bindTraitInput, formatTrait, hazardTraits, notifyReplaced, prepareTraitBlock,
+  refreshTraitNumbers, traitConditional, traitGloss } from "../traits.js";
 import { CharacterPrompts } from "./character-prompts.js";
+import { MGT2Combatant } from "../combatant.js";
+import { NpcData } from "./npc-data.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -174,14 +176,16 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
 
   /** Which parts a change to these paths can affect. First match wins, so a longer prefix is listed above the one it extends. */
   static #PARTS_BY_PATH = [
-    ["system.traits", ["skills"]],
+    // An Armour trait adds to the Protection the header and the armour rows show.
+    ["system.traits", ["skills", "header", "inventory"]],
     // The encumbrance cap in the footer is STR + END, so a score reaches it too, and the recovery
     // block reads the wound.
-    ["system.characteristics", ["characteristics", "header", "footer", "health"]],
+    ["system.characteristics", ["characteristics", "header", "footer", "health", "inventory"]],
     ["system.biography", ["biography"]],
     ["system.entitlements", ["inventory"]],
     ["system.finance", ["inventory"]],
-    ["system.personal", ["header", "skills"]],
+    // A species modifier can depend on sex.
+    ["system.personal", ["header", "skills", "characteristics", "footer", "health"]],
     ["system.health", ["health", "header", "characteristics", "footer"]],
     ["system.config", ["characteristics", "skills", "header", "health"]],
     ["system.states", ["header", "health"]],
@@ -221,7 +225,9 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
    */
   get viewState() {
     const stored = game.user.getFlag("mgt2", `containers.${this.actor.id}`) ?? {};
-    return { view: stored.view ?? "", dropIn: stored.dropIn ?? "" };
+    // A container deleted from its own row leaves its id behind.
+    const held = id => ((this.actor.items.get(id)?.type === "container") ? id : "");
+    return { view: held(stored.view), dropIn: held(stored.dropIn) };
   }
 
   async setViewState(changes) {
@@ -592,17 +598,13 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
 
         case "item":
           if (sys.subType !== "software") { items.push(v); break; }
-          if (sys.software.computerId) {
-            const host = hosts.find(x => x._id === sys.software.computerId);
-            if (host !== undefined) host.subItems.push(v);
+          // Core folio 111's printed Bandwidth is part of the package's name: Intrusion/3.
+          v.display = sys.software.bandwidth > 0 ? `${v.name} (${sys.software.bandwidth})` : v.name;
+          {
+            // A host taken off or put in a bag draws no rows of its own: its programs stay listed here.
+            const host = sys.software.computerId ? hosts.find(x => x._id === sys.software.computerId) : undefined;
+            if (host && !host.system.container?.id) host.subItems.push(v);
             else softwares.push(v);
-          } else {
-            // The PRINTED figure, alone among the readouts, and deliberately: this parenthesis is
-            // the package's name — Core folio 111's own column, the thing that makes it Intrusion/3
-            // — while `runAt` is a property of running, and a package bound to no host runs
-            // nowhere.
-            v.display = sys.software.bandwidth > 0 ? `${v.name} (${sys.software.bandwidth})` : v.name;
-            softwares.push(v);
           }
           break;
 
@@ -782,6 +784,9 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
       hasLong: Boolean(item.system.descriptionLong),
       modifiers: (item.system.modifiers ?? [])
         .filter(modifier => modifier.characteristic && Number.isFinite(modifier.value))
+        // Only the rows the derivation applies: a modifier for the other sex is not this Traveller's.
+        .filter(modifier => !modifier.sex
+          || (MGT2Helper.skillSlug(modifier.sex) === MGT2Helper.skillSlug(this.actor.system.personal?.sex)))
         .map(modifier => ({
           label: game.i18n.localize(CONFIG.MGT2.Characteristics[modifier.characteristic]),
           value: modifier.value
@@ -867,8 +872,11 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
   /** The typed or picked trait, parsed against the family the actor's own list speaks. */
   async #addTrait(text) {
     await this.submit();
-    const traits = appendTraitText(this.actor.system.ownTraits, text, this.actor.system.traitFamily);
-    if ( traits ) await this.actor.update({ "system.traits": traits });
+    const replaced = [];
+    const traits = appendTraitText(this.actor.system.ownTraits, text, this.actor.system.traitFamily, replaced);
+    if ( !traits ) return;
+    await this.actor.update({ "system.traits": traits });
+    notifyReplaced(replaced, traits);
   }
 
   /** @this {TravellerActorSheet} */
@@ -897,7 +905,7 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
 
     const userConfig = await CharacterPrompts.openCharacteristic({
       key: name,
-      label: game.i18n.localize(`MGT2.Characteristics.${name}.name`),
+      label: game.i18n.localize(system.characteristicNames?.[name]?.label || TravellerActorSheet.#linkLabel(name)),
       characteristic,
       rank,
       // A link outside the chain can only be appended, so it is offered one rank more than there
@@ -1103,7 +1111,8 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
       return void ui.notifications.warn(game.i18n.localize("MGT2.Recovery.StarvingNoHealing"));
     }
     const roll = await new Roll(system.naturalHealingFormula).roll();
-    const points = roll.total;
+    // Core p.83 makes the rate a wound only while surgery is required; otherwise it heals nothing.
+    const points = system.states.needsSurgery ? roll.total : Math.max(0, roll.total);
 
     let message;
     const live = this.actor.system;
@@ -1521,13 +1530,7 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
     const named = key => game.i18n.localize(MGT2.AttackModifiers[key].label);
     const aim = MGT2.AttackModifiers.aiming;
 
-    // Core folio 79, folio 78 and folio 77: a burst or full-auto attack forfeits aiming and so does
-    // a second weapon in the other hand — both declare that as `suppress` — while a scoped weapon
-    // that did aim is not held to the rule making every shot past 100 metres Extreme.
-    const forfeitsAim = (MGT2.FireModes[data.fireMode]?.suppress === "aiming")
-      || ((data.dualWeapons === true) && (MGT2.AttackModifiers.dualWeapons.suppress === "aiming"));
-    const aiming = forfeitsAim ? 0
-      : Math.min(aim.max, Math.max(0, MGT2Helper.getIntegerFromInput(data.aiming)));
+    const aiming = TravellerActorSheet.#aiming(data);
     const threshold = TravellerActorSheet.#rangeThreshold(data, aiming);
     if (aiming > 0) terms.push([named("aiming"), aiming * aim.dm]);
     const laser = MGT2.AttackModifiers.laserSight;
@@ -1554,22 +1557,29 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
     return terms;
   }
 
-  /**
-   * The weapon's own traits, totalled the way the prompt showed them: an applied one is in whether
-   * the player looked at it, an offered one only once confirmed, and a reminder never.
-   * @returns {[string, number][]}
-   */
+  /** Core folios 77-79: a burst, full auto or a second weapon in the other hand forfeits aiming. */
+  static #aiming(data) {
+    const aim = MGT2.AttackModifiers.aiming;
+    const forfeits = (MGT2.FireModes[data.fireMode]?.suppress === "aiming")
+      || ((data.dualWeapons === true) && (MGT2.AttackModifiers.dualWeapons.suppress === "aiming"));
+    return forfeits ? 0 : Math.min(aim.max, Math.max(0, MGT2Helper.getIntegerFromInput(data.aiming)));
+  }
+
   /** Core p.79: a scoped weapon aimed before shooting is not held to the 100 m rule. */
   static #rangeThreshold(data, aiming) {
     return ((data["trait-scope"] === true) && (aiming > 0)) ? 0
       : MGT2Helper.getIntegerFromInput(data.rangeThreshold);
   }
 
+  /**
+   * The weapon's own traits, totalled the way the prompt showed them: an applied one is in whether
+   * the player looked at it, an offered one only once confirmed, and a reminder never.
+   * @returns {[string, number][]}
+   */
   static #weaponTraitModifiers(data, weapon, strengthDM) {
     const terms = [];
     const distance = MGT2Helper.getNumberFromInput(data.distance);
-    const threshold = TravellerActorSheet.#rangeThreshold(data,
-      MGT2Helper.getIntegerFromInput(data.aiming));
+    const threshold = TravellerActorSheet.#rangeThreshold(data, TravellerActorSheet.#aiming(data));
     for (const row of MGT2Helper.weaponTraitRows(weapon, strengthDM, distance, threshold)) {
       if (row.dm === 0) continue;
       if ((row.tone === "applied") || ((row.tone === "offered") && (data[row.name] === true))) {
@@ -1642,11 +1652,18 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
       if (standing !== 0) {
         rollOptions.checkModifiers.push({ key: "initiative", label: "MGT2.Actor.Initiative", dm: standing });
       }
+      // Core p.73: the ambush and the side's Tactics Effect, as the tracker's own roll adds them.
+      const combatant = MGT2Combatant.forActor(actor, token);
+      const ambush = MGT2.Ambush[combatant?.system?.ambush]?.dm ?? 0;
+      if (ambush) rollOptions.checkModifiers.push({ key: "ambush", label: "MGT2.Combatant.Ambush", dm: ambush });
+      const tactics = combatant?.system?.sideTactics ?? 0;
+      if (tactics) rollOptions.checkModifiers.push({ key: "tactics", label: "MGT2.Combatant.Tactics", dm: tactics });
       isInitiative = true;
     } else if (roll === "characteristic") {
       rollOptions.characteristic = characteristic;
       rollOptions.rollTypeName = game.i18n.localize("MGT2.RollPrompt.CharacteristicRoll");
-      rollOptions.rollObjectName = game.i18n.localize(`MGT2.Characteristics.${rollOptions.characteristic}.name`);
+      rollOptions.rollObjectName = game.i18n.localize(actor.system.characteristicNames?.[characteristic]?.label
+        || `MGT2.Characteristics.${characteristic}.name`);
       rollOptions.blocks.skill = false;
     } else {
 
@@ -1730,12 +1747,41 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
 
         if (MGT2Helper.hasValue(itemObj.system.roll, "skill")) {
           const bound = itemObj.system.roll.skill;
-          rollOptions.skill = RollPromptHelper.boundSkill(rollOptions.skills, bound) ?? rollOptions.talent?.id ?? bound;
+          // Core folio 58: another speciality of the same skill rolls at level 0.
+          rollOptions.skill = RollPromptHelper.boundSkill(rollOptions.skills, bound)
+            ?? MGT2Helper.skillFallback(actor.items, bound)?._id ?? rollOptions.talent?.id ?? bound;
         }
 
         if (MGT2Helper.hasValue(itemObj.system.roll, "difficulty")) {
           rollOptions.difficulty = itemObj.system.roll.difficulty;
         }
+
+        // Core's animals print their attack skill as Melee (natural): a natural melee attack that
+        // names no skill rolls the best match the creature holds, where it rolled unskilled.
+        const melee = itemObj.system.effective?.range?.isMelee ?? itemObj.system.range?.isMelee;
+        if ((itemObj.type === "weapon") && itemObj.system.natural && melee
+          && !MGT2Helper.hasValue(itemObj.system.roll, "skill")) {
+          rollOptions.skill = RollPromptHelper.boundSkill(rollOptions.skills, "Melee (Natural)")
+            ?? MGT2Helper.skillFallback(actor.items, "Melee (Natural)")?._id ?? rollOptions.skill;
+        }
+
+        // Core p.72: a ranged attack is Gun Combat with DEX, a melee one Melee with STR or DEX.
+        // A weapon that names no characteristic — every catalogued one does not — takes that
+        // default, the better of the two for melee, where it rolled bare 2D.
+        if ((itemObj.type === "weapon") && !mounted && (rollOptions.characteristic === "")) {
+          const rollable = actor.system.rollableCharacteristics ?? [];
+          const dm = key => actor.system.characteristics?.[key]?.dm ?? -Infinity;
+          const candidates = (melee ? ["strength", "dexterity"] : ["dexterity"])
+            .filter(key => rollable.includes(key));
+          if (candidates.length) {
+            rollOptions.characteristic = candidates.reduce((best, key) => (dm(key) > dm(best) ? key : best));
+          }
+        }
+      }
+      // Core folio 82: first aid is a Medic check with EDU, so a Medic skill naming none opens on it.
+      if ((roll === "skill") && (rollOptions.characteristic === "") && MGT2Helper.isFirstAidSkill(itemObj?.name)
+        && (actor.system.rollableCharacteristics ?? []).includes("education")) {
+        rollOptions.characteristic = "education";
       }
       const listed = new Set(rollOptions.checkModifiers.map(source => source.key));
       rollOptions.checkModifiers.push(...(actor.system.itemRollSources?.(itemObj) ?? [])
@@ -1778,6 +1824,15 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
         if (fireControl) {
           rollOptions.checkModifiers = [...rollOptions.checkModifiers,
             { key: "fireControl", label: "MGT2.Items.FireControl", dm: fireControl }];
+        }
+        // Core folio 85 and folio 140, RH p.13: what the one target's size gives the attack — a
+        // creature's Small or Large and a robot's to ranged attacks, a vehicle's to any.
+        const targeted = Array.from(game.user?.targets ?? []);
+        const targetDM = (targeted.length === 1) && (targeted[0].actor !== actor)
+          ? (targeted[0].actor?.system.targetAttackDM?.(rollOptions.blocks.range) ?? 0) : 0;
+        if (targetDM) {
+          rollOptions.checkModifiers = [...rollOptions.checkModifiers,
+            { key: "targetSize", label: "MGT2.Actor.TargetSize", dm: targetDM }];
         }
         // Core folio 81: in zero gravity a weapon without Zero-G owes an Athletics (dexterity) check, stated and unrolled.
         if (!mounted && (actor.system.gravityBand === MGT2.Microgravity.band)) {
@@ -1825,6 +1880,10 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
       extra.push([game.i18n.localize(MGT2.AttackModifiers.dualWeapons.label),
         MGT2.AttackModifiers.dualWeapons.dm]);
     }
+    // VH2026 p.10: a called shot is DM-2 to the attack.
+    if (rollOptions.blocks.attack && (userRollData.calledShot === true)) {
+      extra.push([game.i18n.localize(MGT2.AttackModifiers.calledShot.label), MGT2.AttackModifiers.calledShot.dm]);
+    }
     if (rollOptions.blocks.range) {
       extra.push(...TravellerActorSheet.#attackModifiers(userRollData, rollOptions.weapon));
     }
@@ -1835,8 +1894,9 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
     const { formula: rollFormula, modifiers: rollModifiers, chainSources } =
       RollPromptHelper.terms(userRollData, actor, rollOptions.checkModifiers, extra);
 
-    if (MGT2Helper.hasValue(userRollData, "difficulty")) {
-      rollOptions.difficulty = userRollData.difficulty;
+    // "—" is a choice too: it clears the difficulty the weapon or the caller preset.
+    if (Object.hasOwn(userRollData, "difficulty")) {
+      rollOptions.difficulty = userRollData.difficulty ?? "";
     }
 
     const rollData = actor.getRollData();
@@ -1887,9 +1947,10 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
       // Core p.73: the Effect of the DEX or INT check IS the Initiative, not the total — and
       // *every* Traveller rolls their own.
       if (isInitiative) {
-        const combatants = game.combat?.getCombatantsByActor(actor) ?? [];
-        const own = token ? combatants : combatants.filter(c => c.token?.actorLink === true);
-        for (const combatant of own) await combatant.update({ initiative: effect });
+        // The tracker's own roll breaks ties on DEX the same way.
+        const combatant = MGT2Combatant.forActor(actor, token);
+        const dex = actor.system.characteristics?.dexterity?.enhanced ?? 0;
+        if (combatant) await combatant.update({ initiative: effect + ((dex > 0) ? Number((dex / 100).toFixed(2)) : 0) });
       }
 
       // Core folio 75: the Effect is the verdict on the work — any failure costs the round, the
@@ -1900,10 +1961,12 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
           : ((effect <= MGT2.ExtendedAction.ruin) ? "ruined" : "lost")])
         : null;
 
-      // Core p.82: first aid restores the Effect of a Medic check, minimum one point.
+      // Core p.82: first aid restores the Effect of a Medic check, minimum one point, and only once
+      // "successfully applied" — a failed check restores nothing and spends nothing.
       const rolledSkill = (userRollData.skill && (userRollData.skill !== "NP"))
         ? actor.getEmbeddedDocument("Item", userRollData.skill) : null;
-      const firstAidPoints = MGT2Helper.isFirstAidSkill(rolledSkill?.name) ? Math.max(1, effect) : 0;
+      const rolledName = rolledSkill?.name ?? RollPromptHelper.expertRows(actor).find(row => row._id === userRollData.skill)?.term;
+      const firstAidPoints = (MGT2Helper.isFirstAidSkill(rolledName) && (effect >= 0)) ? Math.max(1, effect) : 0;
 
       const mishapLine = carriesEffect
         ? await TravellerActorSheet.#combatMishap(scored, rolledSkill) : null;
@@ -1934,6 +1997,11 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
 
       if ((hitEffect !== null) && rollOptions.damageFormula !== null && rollOptions.damageFormula !== "") {
         const dealt = MGT2Helper.damageTraits(traits, { weapon: carriesEffect ? itemObj : null });
+        // Core p.85: Poison and Diseased on the animal mean "the animal's attacks are poisoned".
+        if (carriesEffect && itemObj.system.natural) {
+          const own = hazardTraits(actor.system.traits).filter(h => !dealt.hazards.some(w => w.key === h.key));
+          dealt.hazards = [...dealt.hazards, ...own];
+        }
         flags.mgt2.damage = {
           formula: rollOptions.damageFormula,
           rollObjectName: rollOptions.rollObjectName,
@@ -2085,6 +2153,10 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
     if (target.dataset.category) {
       data.system = { ...data.system, category: target.dataset.category };
     }
+    // The statblock's Attacks block lists natural weapons only: a plain one landed under Weapons.
+    if (target.dataset.natural) {
+      data.system = { ...data.system, natural: true, equipped: true, tl: "NA", range: { isMelee: true } };
+    }
     // Storage creates INTO the picker's container; without this the row would land on hand and
     // vanish from the panel that made it.
     if (target.dataset.store) {
@@ -2110,8 +2182,11 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
   }
 
   /** @this {TravellerActorSheet} */
-  static #onItemDelete(event, target) {
-    return this.actor.deleteEmbeddedDocuments("Item", [TravellerActorSheet.#itemId(target)]);
+  static async #onItemDelete(event, target) {
+    const item = this.actor.items.get(TravellerActorSheet.#itemId(target));
+    if ( item?.type !== "container" ) return this.actor.deleteEmbeddedDocuments("Item", [TravellerActorSheet.#itemId(target)]);
+    // The Storage tab's trash, from the row: a bag is emptied onto the actor, never deleted with its contents.
+    return this.#deleteContainer(item.id);
   }
 
   /** @this {TravellerActorSheet} */
@@ -2197,9 +2272,18 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
 
   /** @this {TravellerActorSheet} */
   static async #onContainerDelete() {
+    return this.#deleteContainer(this.viewState.view);
+  }
+
+  /** Delete a container, its contents moved out onto the actor first. */
+  async #deleteContainer(id) {
     const containers = this.actor.getContainers();
-    const container = containers.find(x => x._id === this.viewState.view);
+    const container = containers.find(x => x._id === id);
     if ( !container ) return;
+    // A player neither deletes a locked case nor empties what it withholds onto themselves.
+    if ( !game.user.isGM && this.actor.items.get(container._id)?.isLocked ) {
+      return void ui.notifications.error(game.i18n.localize("MGT2.Errors.LockedContainer"));
+    }
 
     // Loose items that referenced this container so they are not orphaned.
     const containerItems = this.actor.items.filter(x => Object.hasOwn(x.system, "container") && x.system.container.id === container._id);
@@ -2208,7 +2292,7 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
         containerItems.map(item => ({ _id: item.id, "system.container.id": "" })));
     }
 
-    const view = { view: "" };
+    const view = (this.viewState.view === container._id) ? { view: "" } : {};
     if (this.viewState.dropIn === container._id) {
       const remaining = containers.filter(x => x._id !== container._id);
       view.dropIn = remaining.length > 0 ? remaining[0]._id : "";
@@ -2226,11 +2310,13 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
     if (!this.isEditable) return false;
 
     const sourceItemData = await MGT2Helper.getItemDataFromDropData(dropData);
+    // By owner, not by id: two Travellers imported from one entry hold items with the same ids.
+    const own = sourceItemData.parent === this.actor;
 
     // Simple drop — a species included: `SpeciesData`'s own hooks own the link.
     if (this.constructor.DROP_ITEM_SIMPLE.has(sourceItemData.type)) {
       // A move, not a copy: `stripIds` would leave the duplicate unrecognisable downstream.
-      if (this.actor.items.has(sourceItemData.id)) return false;
+      if (own) return false;
       if ((sourceItemData.type === "career") && !(await Chargen.acceptsCareer(this.actor, sourceItemData))) return false;
       const data = MGT2Helper.stripIds(sourceItemData);
       if (sourceItemData.pack) foundry.utils.setProperty(data, "_stats.compendiumSource", sourceItemData.uuid);
@@ -2251,7 +2337,7 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
       targetItem = this.actor.getEmbeddedDocument("Item", targetId);
     }
 
-    let sourceItem = this.actor.getEmbeddedDocument("Item", sourceItemData.id);
+    let sourceItem = own ? this.actor.items.get(sourceItemData.id) : null;
     if (sourceItem) { // same actor item move
       if (targetItem === null || targetItem === undefined) return false;
 
@@ -2339,7 +2425,11 @@ export class NpcActorSheet extends TravellerActorSheet {
   static DEFAULT_OPTIONS = {
     classes: ["npc"],
     position: { width: 840, height: 720 },
-    actions: { reactionRoll: NpcActorSheet.#onReactionRoll }
+    actions: {
+      reactionRoll: NpcActorSheet.#onReactionRoll,
+      applySize: NpcActorSheet.#onApplySize,
+      addArmour: NpcActorSheet.#onAddArmour
+    }
   };
 
   /** @inheritDoc */
@@ -2370,6 +2460,9 @@ export class NpcActorSheet extends TravellerActorSheet {
    * @inheritDoc
    */
   _configureRenderOptions(options) {
+    // A referee opening an NPC that holds nothing yet has come to fill it in.
+    if ( options.isFirstRender && (this._mode === null) && (options.mode === undefined)
+      && this.canEditContent && this.#isBlank ) options.mode = this.constructor.MODES.EDIT;
     super._configureRenderOptions(options);
     if ( options.renderContext && !options.isFirstRender ) {
       options.parts = Object.keys(this.constructor.PARTS);
@@ -2426,6 +2519,17 @@ export class NpcActorSheet extends TravellerActorSheet {
       gate: row.gate ? `MGT2.Reactions.Gates.${row.gate}` : null,
       fleeGate: row.fleeGate ? `MGT2.Reactions.Gates.${row.fleeGate}` : null
     };
+  }
+
+  /** No item, no trait, no characteristic and no biography: an actor just created. */
+  get #isBlank() {
+    const system = this.actor.system;
+    // The creature preset's own Athletics 0 and Survival 0 (Core p.84) do not make it filled in.
+    const assumed = item => (item.type === "talent") && !item.system.level
+      && NpcData.CREATURE_SKILLS.some(name => MGT2Helper.matchesSkill(item.name, name));
+    return this.actor.items.every(assumed) && !Object.values(system.ownTraits ?? []).length
+      && system.characteristicKeys.every(key => !system.characteristics[key].base)
+      && MGT2Helper.isBlankHtml(system.biography);
   }
 
   /** The stored size DM beside the row the Animal Size table would have suggested. */
@@ -2500,6 +2604,60 @@ export class NpcActorSheet extends TravellerActorSheet {
     if ( this.actor.system.subType === "creature" ) {
       this.element.querySelector('[data-application-part="characteristics"]')?.remove();
     }
+    this.element.querySelector("select[data-fly]")
+      ?.addEventListener("change", event => this.#setFly(event.currentTarget.value));
+    // A closed editor opens on a click anywhere in it, not only on the toggle that shows on hover.
+    if ( this.isEditMode ) {
+      for ( const editor of this.element.querySelectorAll(".mgt2-npc-panel prose-mirror[toggled]") ) {
+        editor.addEventListener("click", event => {
+          if ( editor.classList.contains("active") || event.target.closest("a, button") ) return;
+          editor.querySelector("button.toggle")?.click();
+        });
+      }
+    }
+  }
+
+  /** Write the Animal Size row's trait (Core p.89), in place of whichever size trait was stored. */
+  static async #onApplySize() {
+    await this.submit();
+    const system = this.actor.system;
+    const band = system.sizeBand;
+    if ( !band ) return;
+    const kept = Object.values(system.ownTraits ?? []).filter(t => !["small", "large"].includes(t.key))
+      .map(t => ({ ...t }));
+    const name = (band.trait === "large") ? "Large" : "Small";
+    const traits = band.trait
+      ? appendTraitText(kept, `${name} (${(band.dm > 0) ? "+" : ""}${band.dm})`, system.traitFamily) : kept;
+    return this.actor.update({ "system.traits": traits });
+  }
+
+  /**
+   * The Fly select writes the Flyer trait, which is where Core p.85 puts the Speed Band: two inputs
+   * for one fact disagreed. A blank choice takes the trait away.
+   * @param {string} index   The band's position in `MGT2.SpeedBands`, or ""
+   */
+  async #setFly(index) {
+    await this.submit();
+    const system = this.actor.system;
+    const kept = Object.values(system.ownTraits ?? []).filter(t => t.key !== "flyer").map(t => ({ ...t }));
+    const key = (index === "") ? null : Object.keys(MGT2.SpeedBands)[Number(index)];
+    const traits = key ? appendTraitText(kept, `Flyer (${key})`, system.traitFamily) : kept;
+    return this.actor.update({ "system.traits": traits, "system.speed.fly": key ? Number(index) : null });
+  }
+
+  /** A creature's Protection is its Armour trait (Core p.85): add it if missing, then put the cursor in its score. */
+  static async #onAddArmour() {
+    await this.submit();
+    const own = () => Object.values(this.actor.system.ownTraits ?? []);
+    if ( !own().some(t => t.key === "armour") ) {
+      await this.actor.update({ "system.traits": appendTraitText(own(), "Armour", this.actor.system.traitFamily) });
+      await this.render();
+    }
+    const index = own().findIndex(t => t.key === "armour");
+    const input = this.element.querySelector(
+      `.codes [data-trait-index="${index}"] input[name$=".params.0.value"]`);
+    input?.focus();
+    input?.select();
   }
 
   /** Core p.90: 2D against the pattern's own thresholds. */
@@ -2515,6 +2673,19 @@ export class NpcActorSheet extends TravellerActorSheet {
     else if ( (attack !== null) && (roll.total >= attack) ) outcome = "MGT2.Actor.npc.ReactionAttack";
 
     const gate = reaction.gate ?? reaction.fleeGate;
+    const lines = [gate
+      ? `${game.i18n.localize(outcome)} — ${game.i18n.localize(`MGT2.Reactions.Gates.${gate}`)}`
+      : game.i18n.localize(outcome)];
+    // Core p.90's Chaser attacks when the animals outnumber their prey, and otherwise flees on 5-:
+    // the group's count against the tokens targeted, so the stored count is the one the gate reads.
+    if ( reaction.gate === "outnumbers" ) {
+      const count = this.actor.system.group?.count?.value ?? 1;
+      const prey = Array.from(game.user?.targets ?? []).filter(token => token.actor !== this.actor).length;
+      lines.push(game.i18n.format("MGT2.Actor.npc.ReactionGroup", { count, prey }));
+      if ( prey && (count > prey) ) {
+        lines[0] = `${game.i18n.localize("MGT2.Actor.npc.ReactionAttack")} — ${game.i18n.localize("MGT2.Actor.npc.ReactionOutnumbers")}`;
+      }
+    }
     return roll.toMessage({
       author: game.user.id,
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
@@ -2522,9 +2693,7 @@ export class NpcActorSheet extends TravellerActorSheet {
         roll,
         rollTypeName: game.i18n.localize("MGT2.Actor.npc.Reaction"),
         rollObjectName: game.i18n.localize(reaction.label),
-        lines: [gate
-          ? `${game.i18n.localize(outcome)} — ${game.i18n.localize(`MGT2.Reactions.Gates.${gate}`)}`
-          : game.i18n.localize(outcome)]
+        lines
       })
     });
   }

@@ -57,7 +57,7 @@
 				aria-label="{{ localize 'MGT2.RollPrompt.SkillDM' }}">
 				<option value="" data-dm="0">{{ localize 'MGT2.RollPrompt.NoSkill' }}</option>
 				{{#each skills as |s|}}
-				<option value="{{s._id}}" data-dm="{{s.dm}}" data-term="{{s.term}}"{{#if (eq s._id ../skill)}} selected{{/if}}>{{s.name}}</option>
+				<option value="{{s._id}}" data-dm="{{s.dm}}" data-term="{{s.term}}"{{#if s.expert}} data-expert-dm="{{s.dm}}" data-expert-term="{{s.name}}" data-fallback-dm="{{s.fallback.dm}}" data-fallback-term="{{s.fallback.term}}" data-expert-scope="{{s.scope}}" data-ceiling="{{s.expert.ceiling}}"{{/if}}{{#if (eq s._id ../skill)}} selected{{/if}}>{{s.name}}</option>
 				{{/each}}
 			</select>
 			<span class="pdm zero" data-readout="skill">+0</span>
@@ -69,7 +69,7 @@
 			{{/if}}
 			{{#if imposed.skill}}
 			<span class="imp" data-term="{{imposed.skill.term}}"
-				data-applied-dm="{{imposed.skill.dm}}"><span>{{imposed.skill.label}}</span><span class="v">{{imposed.skill.display}}</span><span class="gm">{{ localize 'MGT2.Request.Prompt.GM' }}</span></span>
+				data-applied-dm="{{imposed.skill.dm}}"{{#if imposed.skill.expert}} data-expert-dm="{{imposed.skill.expert.dm}}" data-expert-term="{{imposed.skill.expert.name}}" data-fallback-dm="{{imposed.skill.expert.fallback.dm}}" data-fallback-term="{{imposed.skill.expert.fallback.term}}" data-expert-scope="{{imposed.skill.expert.scope}}" data-ceiling="{{imposed.skill.expert.expert.ceiling}}"{{/if}}><span>{{imposed.skill.label}}</span><span class="v">{{imposed.skill.display}}</span><span class="gm">{{ localize 'MGT2.Request.Prompt.GM' }}</span></span>
 			{{/if}}
 		</div>
 	</div>
@@ -307,7 +307,7 @@
 			{{#each checkModifiers as |m|}}
 			<label class="tog {{#if m.negative}}neg{{else}}pos{{/if}}"{{#if m.hint}} title="{{m.hint}}"{{else if m.scope}} title="{{ localize 'MGT2.RollPrompt.PhysicalOnly' }}"{{else if m.skillScope}} title="{{ localize 'MGT2.RollPrompt.SkillOnly' }}"{{/if}}>
 				<input type="checkbox" name="check-{{m.key}}" data-dtype="Boolean" data-dm="{{m.dm}}"
-					data-term="{{m.label}}"{{#if m.scope}} data-scope="{{m.scope}}" data-auto="true"{{/if}}{{#if m.skillScope}} data-skill-scope="{{m.skillScope}}" data-auto="true"{{/if}}{{#unless m.idle}} checked{{/unless}} />
+					data-term="{{m.label}}"{{#if m.scope}} data-scope="{{m.scope}}" data-auto="true"{{/if}}{{#if m.skillScope}} data-skill-scope="{{m.skillScope}}" data-auto="true"{{/if}}{{#if m.ceiling}} data-ceiling="{{m.ceiling}}"{{/if}}{{#unless m.idle}} checked{{/unless}} />
 				<span>{{m.label}}</span><span class="v">{{m.display}}</span>
 			</label>
 			{{/each}}

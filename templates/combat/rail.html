@@ -64,6 +64,16 @@
 			</div>
 			<span class="why">{{localize 'MGT2.SpaceCombat.TacticsWhy'}}</span>
 			<div class="row">
+				<span class="lbl">{{localize 'MGT2.SpaceCombat.Leadership'}}</span>
+				<span class="v">
+					{{#if canEdit}}
+					<input class="f n" type="number" step="1" name="improveEffect" value="{{panel.improve}}"
+						aria-label="{{localize 'MGT2.SpaceCombat.Leadership'}}" />
+					{{else}}{{panel.improve}}{{/if}}
+				</span>
+			</div>
+			<span class="why">{{#if panel.improved}}{{localize 'MGT2.SpaceCombat.LeadershipInForce' dm=panel.improved}}{{else}}{{localize 'MGT2.SpaceCombat.LeadershipWhy'}}{{/if}}</span>
+			<div class="row">
 				<span class="lbl">{{localize 'MGT2.SpaceCombat.Formula'}}</span>
 				<span class="v">{{panel.initiativeFormula}}</span>
 			</div>

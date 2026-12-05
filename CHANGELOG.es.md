@@ -8,6 +8,95 @@
 
 ---
 
+## [0.2.18]
+
+**Verificado en Foundry VTT 14.371.**
+
+### Correcciones
+
+* **Rasgos**: un rasgo elegido en la lista llega como un rasgo real, con sus parámetros por rellenar.
+  Elegido por su nombre traducido o sin su valor, se guardaba como texto simple y no daba ni tamaño ni
+  armadura.
+* **Hojas de PNJ y de criatura**: los editores de Biografía y Notas tienen altura suficiente para
+  escribir, se pueden estirar y muestran todo su texto en lectura.
+* **Criaturas**: pasar un PNJ a Criatura ahora desvincula su ficha, así que cada animal del mapa tiene
+  sus propios Impactos; el **+** del bloque Ataques crea un ataque natural; el Veneno o la Enfermedad
+  propios de la criatura acompañan a sus ataques naturales; un rasgo escrito dos veces, o Pequeño contra
+  Grande, sustituye al que ya estaba y lo avisa; la dificultad de un veneno se lee en tu idioma, con su
+  objetivo.
+* **Criaturas escritas a mano**: la dificultad de un veneno o enfermedad escrita en tu idioma ahora
+  llega a la víctima con esa dificultad, en lugar de Media; una línea de Rasgos entera pegada desde un
+  perfil da un rasgo cada uno; un rasgo escrito sin sus valores opcionales (la puntuación condicional
+  de Armadura, el Efecto de un veneno) los ofrece igualmente para rellenar; una criatura nueva tiene
+  Atletismo 0 y Supervivencia 0, y su ataque natural usa su habilidad de Cuerpo a cuerpo.
+* **Ataques contra una criatura, un robot o un vehículo marcado**: con una sola ficha marcada, la
+  tirada de ataque cuenta su tamaño: Small o Large de una criatura y el Tamaño de un robot contra
+  ataques a distancia, la bonificación de tamaño de un vehículo contra cualquier ataque.
+* **Criaturas voladoras**: la velocidad de vuelo y el rasgo Flyer son ahora un solo valor; elegir una
+  banda escribe el rasgo, y escribir el rasgo cambia la banda.
+* **Correcciones menores**: el **+** del bloque Ataques llama *Ataque* al nuevo objeto; se leen los
+  intervalos en español y portugués (*1D horas*); *Armor* es el rasgo Armour; una especialidad recae al
+  nivel 0; el tope de creación ignora los aumentos; el panel de especie solo lista los modificadores de
+  tu sexo.
+* **Criaturas aturdidas**: ya no mueren. El daño de aturdimiento incapacita a un animal a la mitad
+  de sus Impactos y nunca cuenta para Inconsciente o Muerto.
+* **Ataques con arma**: un arma que no nombra característica tira ahora DES a distancia, y la mejor
+  de FUE y DES cuerpo a cuerpo, donde no tiraba ninguna.
+* **Rasgos**: el texto escrito tras un rasgo (`Poison (…), Camouflaged`, `Armour (+1), anida en
+  juncos`) se conserva, como otro rasgo o como nota, en vez de perderse.
+* **Criaturas**: una criatura que vuelve a ser persona pierde el Atletismo 0 y la Supervivencia 0
+  que recibió, salvo si se subieron; la tirada de reacción de un Perseguidor cuenta su grupo frente a
+  las fichas apuntadas, y ataca si las supera en número.
+* **Hoja de Traveller**: una reanimación o un K.O. termina cuando su herida se cura; un día de descanso
+  solo hiere bajo cirugía; una tirada de Medicina fallida no da primeros auxilios, y Medicina se abre
+  en EDU; una dosis pulsada dos veces se toma una vez; borrar una bolsa desde su fila la vacía; una
+  armadura guardada en una bolsa no se lleva puesta.
+* **Combate**: Pedir Iniciativa escribe cada respuesta en el registro, con emboscada y Tácticas; una
+  emboscada dura un asalto y el MD de una Reacción un turno; Parar usa la mejor habilidad de Cuerpo a
+  cuerpo; un bando conserva un solo poseedor de Tácticas; un combatiente marcado como derrotado conserva
+  su calavera.
+* **Ventana de tirada**: se abre con la visibilidad del chat; Intro tira; un MD escrito como fórmula
+  (1d6) se muestra tal cual; una tarjeta de daño privada sigue privada y se aplica una vez.
+* **Vehículos**: cada ficha de vehículo tiene su propia cara; un arma Destructiva no recibe el blindaje
+  de NT; un impacto iónico se aplica; los impactos críticos se anuncian al árbitro, como máximo uno por
+  décima parte del Casco.
+* **Naves y vehículos**: un impacto de Efecto 6+ que el blindaje detiene no causa daño ni crítico
+  (el punto mínimo es propio del combate personal); el software de una nave solo cuenta lo que su
+  ordenador ha iniciado, en cuanto inicia algo, y nunca un programa por encima del NT del casco; un
+  crítico al Casco inflige sus dados, ignorando el blindaje, y su tarjeta nombra el efecto.
+* **Combate espacial**: Tirar todo y Reiniciar alcanzan a las naves; la Iniciativa lee la mejor
+  habilidad de Pilotar del piloto, o MD−3; un Efecto de Táctica introducido tras la tirada sigue
+  contando; un tripulante conserva su puesto al reordenar la tripulación; se avisa de una nave añadida
+  dos veces.
+* **Batallas de flotas**: cada arma de una torreta cuenta en su batería, y un escuadrón dispara según
+  sus efectivos; el Casco de un escuadrón es el del caza por su número, sin dividir; el daño cae en la
+  cifra de flota exacta; una batería a 0 no dispara, y las opciones mesón y PB se desmarcan tras un
+  disparo; el crítico de superioridad exige daño; un crítico al Casco muestra la Gravedad × 1D % del Casco por aplicar.
+* **Demo**: el láser de torreta ya no es Inteligente, así que dispara directo y no como un misil.
+
+### Novedades
+
+* **Combate espacial**: un jugador tira la Iniciativa de su nave y el registro la sigue; un artillero
+  recibe los MD de banda de alcance y de tamaño del objetivo y no dispara fuera de alcance; una salva
+  impacta una vez; un misil puede causar un crítico a una nave de más de 2.000 toneladas; un pecio ya no
+  frena a su flota.
+* **Combate espacial, la tirada del artillero**: la Evasión del objetivo se aplica, con la fijación de
+  sensores, el disparo apuntado y la acción evasiva del objetivo ofrecidos (una esquiva gasta su
+  Propulsión, a través del árbitro para un jugador); una salva suma Solución de lanzamiento y la Evasión
+  del objetivo; un arma desactivada o destruida (un nuevo estado en cada montaje) no dispara; un misil
+  se lanza en salva; una torreta mixta pregunta qué arma dispara; se avisa de la falta de Potencia. El
+  Liderazgo del capitán se aplica solo a la Iniciativa del asalto siguiente.
+* **Paquetes Experto**: un Paquete Experto nombra su habilidad (el campo *Habilidad imitada*). Cargado
+  en un ordenador con Interfaz inteligente, o en un wafer jack, da MD+1 a quien tiene la
+  habilidad; con Intelecto, permite a quien no la tiene tirarla al Ancho de banda -1. Solo las tiradas de
+  INT y EDU se benefician, hasta la dificultad máxima del paquete (Difícil para Experto/1, Muy difícil
+  para Experto/2, Formidable para Experto/3). Una petición del árbitro de una habilidad que el Viajero no
+  tiene usa el paquete.
+* **Atajos de la hoja de criatura**: un PNJ en blanco se abre en modo edición; un botón junto al tamaño
+  sugerido lo aplica; un lápiz en Armadura añade el rasgo Armadura y pone el cursor en su valor; el campo
+  de Impactos dice *Impactos máx.*; un clic en cualquier parte de un editor de Biografía o Notas cerrado
+  lo abre.
+
 ## [0.2.17]
 
 **Verificado en Foundry VTT 14.371.**

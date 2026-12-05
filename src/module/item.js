@@ -135,6 +135,16 @@ export class TravellerItem extends Item {
       return false;
     }
 
+    // Nothing in a bag is worn: storing takes it off, and putting it on takes it out.
+    if ("equipped" in this.system) {
+      const into = Boolean(stored) && (stored !== this.system.container?.id);
+      const wears = foundry.utils.getProperty(changed, "system.equipped") === true;
+      if (into) foundry.utils.setProperty(changed, "system.equipped", false);
+      else if (wears && !this.system.equipped && this.system.container?.id) {
+        foundry.utils.setProperty(changed, "system.container.id", "");
+      }
+    }
+
     // The container it leaves has to be redrawn too, and by then the reference is already the new one.
     if (foundry.utils.hasProperty(changed, "system.container")) {
       options.mgt2FormerContainer = this.system.container?.id || null;

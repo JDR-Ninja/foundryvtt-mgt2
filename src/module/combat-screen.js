@@ -1,6 +1,6 @@
 import { MGT2 } from "./config.js";
 import { CREW } from "./combatant.js";
-import { SPACE, SpaceCombatData, STEPS } from "./combat.js";
+import { onShipEvade, onShipInitiative, SHIP_EVADE_QUERY, SHIP_INITIATIVE_QUERY, SPACE, SpaceCombatData, STEPS } from "./combat.js";
 import { MGT2Helper } from "./helper.js";
 import { Rules } from "./rules.js";
 import { SpacecraftActorSheet } from "./actors/spacecraft-sheet.js";
@@ -291,6 +291,9 @@ export class SpaceCombatScreen extends GuideButtonMixin(MGT2Screen(HandlebarsApp
             sensors: MGT2.SensorGrades[system.sensors.grade]?.label ?? "",
             aboard: system.crewTotals.aboard,
             tacticsEffect: group.system.tacticsEffect,
+            improve: group.system.improve.effect,
+            improved: group.system.improved.effect
+                ? MGT2Helper.signed(group.system.improved.effect) : null,
             initiativeFormula: group.system.initiativeFormula
         };
         if ( !owned ) return panel;
@@ -476,6 +479,7 @@ export class SpaceCombatScreen extends GuideButtonMixin(MGT2Screen(HandlebarsApp
             case "step": return this.#combat.update({ system: { step: input.value } });
             case "tacticsEffect":
                 return group?.update({ system: { tacticsEffect: Number(input.value) || 0 } });
+            case "improveEffect": return group?.system.setImprove(input.value);
             case "closingTarget":
                 return group?.update({ system: { thrust: { target: { group: input.value || null } } } });
             case "closingBand":
@@ -602,7 +606,7 @@ export class SpaceCombatScreen extends GuideButtonMixin(MGT2Screen(HandlebarsApp
         const combatant = row ? this.#combat.combatants.get(row.dataset.combatantId) : null;
         const crew = ship.system.crew.map(station => ({ ...station }));
         // The row the Combatant already names.
-        const index = combatant?.system.station ?? -1;
+        const index = combatant?.system.stationIndex ?? -1;
 
         if ( crew[index] ) crew[index].actor = actor.uuid;
         else crew.push({ actor: actor.uuid, name: actor.name });
@@ -697,8 +701,12 @@ export class SpaceCombatScreen extends GuideButtonMixin(MGT2Screen(HandlebarsApp
         const action = ship?.items.get(combatant.system.role)
             ?.system.actions[Number(target.dataset.actionIndex)];
         if ( !action ) return;
-        return SpacecraftActorSheet.rollStationAction(ship, action,
-            { crew: combatant.actor, dutyTarget: combatant.system.mount });
+        // Core folio 167: a shot is taken at the measured contact, at the pair's band and the target's size.
+        const group = combatant.group;
+        const foe = ((group?.id === this.selected?.id) ? this.measured : null) ?? group?.system.opponent ?? null;
+        const band = (foe && group) ? this.#combat.system.bandBetween(group, foe) : null;
+        return SpacecraftActorSheet.rollStationAction(ship, action, { crew: combatant.actor, target: foe,
+            dutyTarget: combatant.system.mount, band, targetTons: foe?.system.ship?.system.hull.tons ?? 0 });
     }
 
     /** Core folio 171: one action each in the Actions Step. The tick is the referee's, not the roll's. */
@@ -786,6 +794,8 @@ export class SpaceCombatScreen extends GuideButtonMixin(MGT2Screen(HandlebarsApp
  * open the screen.
  */
 export function registerSpaceCombatScreen() {
+    CONFIG.queries[SHIP_INITIATIVE_QUERY] = onShipInitiative;
+    CONFIG.queries[SHIP_EVADE_QUERY] = onShipEvade;
     Hooks.on("getCombatContextOptions", (application, options) => {
         options.unshift({
             label: "MGT2.SpaceCombat.Create",

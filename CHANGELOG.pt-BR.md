@@ -8,6 +8,94 @@
 
 ---
 
+## [0.2.18]
+
+**Verificado no Foundry VTT 14.371.**
+
+### Correções
+
+* **Traços**: um traço escolhido na lista chega como um traço real, com seus parâmetros a preencher.
+  Escolhido pelo nome traduzido ou sem o seu valor, era salvo como texto simples e não dava nem tamanho
+  nem armadura.
+* **Fichas de PNJ e de criatura**: os editores de Biografia e Notas têm altura suficiente para
+  escrever, podem ser esticados e mostram todo o texto na leitura.
+* **Criaturas**: mudar um PNJ para Criatura agora desvincula o seu token, então cada animal no mapa tem
+  os próprios Pontos de Vida; o **+** do bloco Ataques cria um ataque natural; o Veneno ou a Doença da
+  própria criatura acompanham os seus ataques naturais; um traço digitado duas vezes, ou Pequeno contra
+  Grande, substitui o que já estava e avisa; a dificuldade de um veneno aparece no seu idioma, com o seu
+  alvo.
+* **Criaturas digitadas à mão**: a dificuldade de um veneno ou doença digitada no seu idioma agora
+  chega à vítima com essa dificuldade, em vez de Média; uma linha de Traços inteira colada de um perfil
+  vira um traço cada; um traço digitado sem os seus valores opcionais (a pontuação condicional de
+  Armadura, o Efeito de um veneno) ainda os oferece para preencher; uma criatura nova tem Atletismo 0 e
+  Sobrevivência 0, e o seu ataque natural usa a sua perícia Corpo a Corpo.
+* **Ataques contra uma criatura, um robô ou um veículo marcado**: com um único token marcado, a
+  rolagem de ataque conta o seu tamanho: Small ou Large de uma criatura e o Tamanho de um robô
+  contra ataques à distância, o bônus de tamanho de um veículo contra qualquer ataque.
+* **Criaturas voadoras**: a velocidade de voo e o traço Flyer são agora um só valor; escolher uma
+  faixa escreve o traço, e digitar o traço muda a faixa.
+* **Correções menores**: o **+** do bloco Ataques chama o novo item de *Ataque*; os intervalos em
+  espanhol e português (*1D horas*) são lidos; *Armor* é o traço Armour; uma especialização cai para o
+  nível 0; o teto de criação ignora os aumentos; o painel de espécie lista só os modificadores do seu
+  sexo.
+* **Criaturas atordoadas**: não morrem mais. O dano de atordoamento incapacita um animal na metade
+  de seus Pontos de Vida e nunca conta para Inconsciente ou Morto.
+* **Ataques com arma**: uma arma que não nomeia característica agora rola DES à distância, e a melhor
+  entre FOR e DES no corpo a corpo, onde não rolava nenhuma.
+* **Traços**: o texto digitado após um traço (`Poison (…), Camouflaged`, `Armour (+1), faz ninho nos
+  juncos`) é mantido, como outro traço ou como nota, em vez de perdido.
+* **Criaturas**: uma criatura que volta a ser pessoa perde o Atletismo 0 e a Sobrevivência 0 que
+  recebeu, salvo se aumentados; a rolagem de reação de um Perseguidor conta seu grupo contra os tokens
+  visados, e ataca se os superar em número.
+* **Ficha de Traveller**: uma reanimação ou um nocaute termina quando o ferimento sara; um dia de
+  descanso só fere sob cirurgia; um teste de Medicina falho não dá primeiros socorros, e Medicina abre
+  em EDU; uma dose clicada duas vezes é tomada uma vez; apagar uma bolsa pela sua linha a esvazia; uma
+  armadura guardada numa bolsa não é vestida.
+* **Combate**: Pedir Iniciativa registra cada resposta no rastreador, com emboscada e Táticas; uma
+  emboscada dura uma rodada e o MD de uma Reação um turno; Aparar usa a melhor perícia de Combate corpo
+  a corpo; um lado mantém um só detentor de Táticas; um combatente marcado como derrotado mantém sua
+  caveira.
+* **Janela de rolagem**: abre com a visibilidade do chat; Enter rola; um MD digitado como fórmula
+  (1d6) aparece como digitado; um cartão de dano privado continua privado e se aplica uma vez.
+* **Veículos**: cada token de veículo tem sua própria face; uma arma Destrutiva não recebe a blindagem
+  de NT; um acerto iônico se aplica; os acertos críticos são anunciados ao mestre, no máximo um por
+  décimo do Casco.
+* **Naves e veículos**: um acerto de Efeito 6+ que a blindagem detém não causa dano nem crítico (o
+  ponto mínimo é do combate pessoal); o software de uma nave só conta o que seu computador iniciou,
+  assim que inicia algo, e nunca um programa acima do NT do casco; um crítico no Casco causa seus dados,
+  ignorando a blindagem, e seu cartão nomeia o efeito.
+* **Combate espacial**: Rolar todos e Reiniciar alcançam as naves; a Iniciativa lê a melhor perícia de
+  Pilotar do piloto, ou MD−3; um Efeito de Tática digitado após a rolagem ainda conta; um tripulante
+  mantém seu posto quando a tripulação é reordenada; uma nave adicionada duas vezes é avisada.
+* **Batalhas de frotas**: cada arma de uma torreta conta em sua bateria, e um esquadrão dispara
+  conforme seu efetivo; o Casco de um esquadrão é o do caça vezes o número, sem divisão; o dano cai no
+  número de frota exato; uma bateria em 0 não dispara, e as opções méson e PB se desmarcam após um
+  disparo; o crítico de superioridade exige dano; um crítico no Casco mostra a Gravidade × 1D % do Casco a aplicar.
+* **Demo**: o laser de torreta não é mais Inteligente, então dispara direto e não como um míssil.
+
+### Novidades
+
+* **Combate espacial**: um jogador rola a Iniciativa da sua nave e o rastreador a acompanha; um artilheiro
+  recebe os MD de faixa de alcance e de tamanho do alvo e não dispara além do alcance; uma salva atinge
+  uma vez; um míssil pode causar crítico numa nave de mais de 2.000 toneladas; um destroço não atrasa
+  mais sua frota.
+* **Combate espacial, a rolagem do artilheiro**: a Evasão do alvo se aplica, com o travamento de
+  sensores, o disparo mirado e a ação evasiva do alvo oferecidos (uma esquiva gasta seu Impulso, pelo
+  mestre para um jogador); uma salva soma Solução de lançamento e a Evasão do alvo; uma arma desativada
+  ou destruída (um novo estado em cada montagem) não dispara; um míssil é lançado em salva; uma torreta
+  mista pergunta qual arma dispara; a falta de Energia é avisada. A Liderança do capitão vale só para a
+  Iniciativa da próxima rodada.
+* **Pacotes Especialista**: um Pacote Especialista nomeia sua perícia (o campo *Perícia imitada*).
+  Carregado em um computador com Interface inteligente, ou em um wafer jack, dá MD+1 a quem tem a
+  perícia; com Intelecto, permite a quem não a tem rolá-la na Largura de banda -1. Só os testes de INT e
+  EDU se beneficiam, até a dificuldade máxima do pacote (Difícil para Especialista/1, Muito difícil para
+  Especialista/2, Formidável para Especialista/3). Um pedido do árbitro por uma perícia que o Viajante não
+  tem usa o pacote.
+* **Atalhos da ficha de criatura**: um PNJ em branco abre no modo de edição; um botão ao lado do tamanho
+  sugerido o aplica; um lápis em Armadura adiciona o traço Armadura e põe o cursor no seu valor; o campo
+  de Pontos de Vida diz *Pontos de Vida máx.*; um clique em qualquer parte de um editor de Biografia ou
+  Notas fechado o abre.
+
 ## [0.2.17]
 
 **Verificado no Foundry VTT 14.371.**

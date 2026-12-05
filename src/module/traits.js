@@ -250,7 +250,7 @@ export const TRAITS = deepFreeze(REGISTRY);
 const ALIASES = Object.freeze({
     blast: ["Burst"],
     camouflaged: ["Camouflage"],
-    armour: ["Armoured"],
+    armour: ["Armoured", "Armor", "Armored"],
     // `One Shot` on the thrown weapons (Dart, Javelin — CSC p.154) is `One Use` said differently:
     // the weapon is expended after a single use.
     "one-use": ["One Shot"]
@@ -272,6 +272,23 @@ const FAMILY_LABELS = Object.freeze(Object.fromEntries(Object.entries(TRAITS).ma
     }
     return [family, Object.freeze(spellings.sort((a, b) => b.label.length - a.label.length))];
 })));
+
+/**
+ * A family's spellings with the active language's own names after the registry's: the autocomplete
+ * offers `Petit`, and a name it offers must read back. Built per call: it runs on a typed trait only.
+ */
+function familyLabels(family) {
+    const base = FAMILY_LABELS[family] ?? [];
+    const i18n = globalThis.game?.i18n;
+    if (!i18n?.lang) return base;
+    const spellings = [...base];
+    for (const entry of Object.values(TRAITS[family] ?? {})) {
+        const key = `MGT2.Traits.${entry.slug}`;
+        if (i18n.has(key)) spellings.push({ label: i18n.localize(key), entry });
+    }
+    // Stable: on a tie the registry's own spelling is tried first.
+    return spellings.sort((a, b) => b.label.length - a.label.length);
+}
 
 /** One entry by its stored identity, or null. */
 export function getTrait(family, key) {
@@ -390,14 +407,39 @@ export function resolveDamageResponse(has) {
  */
 export const HAZARD_TRAITS = Object.freeze({ poison: "poison", diseased: "disease" });
 
+/** Letters only, accents dropped: `Très Difficile (12+)` → `tresdifficile`. */
+const difficultyLetters = text => String(text ?? "").normalize("NFD").replace(/\p{M}/gu, "")
+    .toLowerCase().replace(/\(.*/, "").replace(/[^a-z]/g, "");
+
 /**
- * `Very Difficult (12+)` → `VeryDifficult`.
+ * `very slow` → `VerySlow`, the client's own name too (`Lent`): the Speed Band a Flyer slot names.
  * @returns {string|null}   Null for anything the ladder does not name
  */
-function difficultyKey(value) {
-    const folded = fold(value).replace(/\(.*/, "").replace(/[^a-z]/g, "");
+export function speedBandKey(value) {
+    const folded = difficultyLetters(value);
     if (folded === "") return null;
-    return Object.keys(CONFIG.MGT2?.DifficultyTargets ?? {}).find(key => fold(key) === folded) ?? null;
+    const bands = CONFIG.MGT2?.SpeedBands ?? {};
+    return Object.keys(bands).find(key => difficultyLetters(key) === folded)
+        ?? Object.keys(bands).find(key => difficultyLetters(game.i18n?.localize(bands[key])) === folded)
+        ?? null;
+}
+
+/**
+ * `Very Difficult (12+)` → `VeryDifficult`; the client's own name too (`Difficile`), and a bare
+ * target (`10+`). A French poison typed `Difficile` reached its victim at Average.
+ * @returns {string|null}   Null for anything the ladder does not name
+ */
+export function difficultyKey(value) {
+    const targets = CONFIG.MGT2?.DifficultyTargets ?? {};
+    const keys = Object.keys(targets);
+    const folded = difficultyLetters(value);
+    if (folded === "") {
+        const target = /^\s*\(?\s*(\d+)\s*\+\s*\)?\s*$/.exec(String(value ?? ""))?.[1];
+        return keys.find(key => targets[key] === Number(target)) ?? null;
+    }
+    return keys.find(key => difficultyLetters(key) === folded)
+        ?? keys.find(key => difficultyLetters(game.i18n?.localize(`MGT2.DifficultyName.${key}`)) === folded)
+        ?? null;
 }
 
 /**
@@ -461,7 +503,9 @@ export function createTraitsField(family) {
 export function buildTraitMap(entries) {
     const map = {};
     for (const entry of entries ?? []) {
-        if (entry?.key && (entry.key !== CUSTOM_KEY)) map[entry.key] = entry;
+        // The first wins, as in `MGT2Helper.traitScore`: a list saved with one trait twice must not
+        // read its Armour from one entry and its conditional score from the other.
+        if (entry?.key && (entry.key !== CUSTOM_KEY) && !(entry.key in map)) map[entry.key] = entry;
     }
     return map;
 }
@@ -495,6 +539,13 @@ function glossValue(type, param, levels = []) {
     if ((type === "level") && levels.some(l => levelSlug(l) === levelSlug(value)) && game.i18n.has(key)) {
         return game.i18n.localize(key);
     }
+    // The stored name is the book's English: a French gloss read `test d'END Difficult`.
+    const difficulty = (type === "difficulty") ? difficultyKey(value) : null;
+    if (difficulty) {
+        return `${game.i18n.localize(`MGT2.DifficultyName.${difficulty}`)} (${CONFIG.MGT2.DifficultyTargets[difficulty]}+)`;
+    }
+    const band = (type === "band") ? speedBandKey(value) : null;
+    if (band) return game.i18n.localize(CONFIG.MGT2.SpeedBands[band]);
     const num = param.num;
     if (!NUMERIC_TYPES.has(type) || !Number.isFinite(num)) return value;
     const text = Math.abs(num).toLocaleString(game.i18n.lang);
@@ -631,11 +682,13 @@ export function parseTraitText(text, family) {
     const open = printed.indexOf("(");
     const close = printed.lastIndexOf(")");
     const bracketed = (open > 0) && (close > open);
+    // `Poison (Difficult, 1D, 1D hours), Camouflaged` is two traits, not a Poison with a tail.
+    if (bracketed && (printed.slice(close + 1).trim() !== "")) return null;
     const name = (bracketed ? printed.slice(0, open) : printed).trim();
     const folded = foldName(name);
     const inner = bracketed ? printed.slice(open + 1, close) : "";
 
-    for (const { label, entry } of FAMILY_LABELS[family] ?? []) {
+    for (const { label, entry } of familyLabels(family)) {
         const spelling = foldName(label);
         if (folded === spelling) {
             const params = fillPrinted(entry, inner);
@@ -703,15 +756,84 @@ export function refreshTraitNumbers(entries) {
 }
 
 /**
- * Append what the autocomplete input was given.
+ * A known name with nothing after it, every slot left blank: picking `Small` from the list must give
+ * the chip and its inputs, not a free-text trait that feeds nothing.
+ */
+function namedTrait(printed, family) {
+    const folded = foldName(printed.replace(/\(\s*\)$/, "").trim());
+    const entry = familyLabels(family).find(({ label }) => foldName(label) === folded)?.entry;
+    if (!entry) return null;
+    return { family, key: entry.slug, params: entry.params.map(p => ({ slot: p.slot, value: "", num: null })) };
+}
+
+/** Whether two stored traits cannot stand together: one trait twice, or a pair the registry declares in conflict. */
+function clashes(a, b) {
+    if ((a.key === CUSTOM_KEY) || (b.key === CUSTOM_KEY)) return false;
+    if (a.key === b.key) return true;
+    return (getTrait(a.family, a.key)?.conflict ?? []).includes(b.key)
+        || (getTrait(b.family, b.key)?.conflict ?? []).includes(a.key);
+}
+
+/**
+ * Append what the autocomplete input was given. A trait already there, or one it conflicts with, is
+ * replaced: every reader takes one Armour, and Small beside Large is a transcription error.
+ * @param {object[]} [replaced]   Filled with the entries the new one displaced
  * @returns {object[]|null}   The new list, or null when there was nothing to add
  */
-export function appendTraitText(entries, text, family) {
+export function appendTraitText(entries, text, family, replaced = []) {
     const printed = String(text ?? "").trim();
     if (printed === "") return null;
-    const parsed = parseTraitText(printed, family);
-    return [...Object.values(entries ?? []).map(e => ({ ...e })),
-        parsed ? { ...parsed, note: "" } : { family, key: CUSTOM_KEY, params: [], note: printed }];
+    // A statblock's whole Traits line pasted at once: `Armour (+2), Heightened Senses, Small (-2)`.
+    // Split as soon as one piece is a trait the whole is not, the rest kept as notes beside it: a
+    // free-text note with a comma stays whole, and no text after a trait is dropped.
+    const read = piece => parseTraitText(piece, family) ?? namedTrait(piece, family);
+    const pieces = splitTokens(printed).filter(piece => piece !== "");
+    const split = (pieces.length > 1) && !read(printed) && pieces.some(piece => read(piece));
+    const list = split ? pieces : [printed];
+    let result = Object.values(entries ?? []).map(entry => ({ ...entry }));
+    for (const piece of list) {
+        const parsed = read(piece);
+        const added = parsed ? { ...parsed, params: parsed.params.map(keyedSlot(parsed)), note: "" }
+            : { family, key: CUSTOM_KEY, params: [], note: piece };
+        const kept = [];
+        for (const entry of result) {
+            if (clashes(entry, added)) replaced.push(entry);
+            else kept.push(entry);
+        }
+        result = [...kept, added];
+    }
+    return result;
+}
+
+/** A difficulty or Speed Band slot stored as its ladder's key, so every client reads it in its own language. */
+function keyedSlot(entry) {
+    const slots = getTrait(entry.family, entry.key)?.params ?? [];
+    const readers = { difficulty: difficultyKey, band: speedBandKey };
+    return param => {
+        const read = readers[slots.find(slot => slot.slot === param.slot)?.type];
+        const key = read?.(param.value);
+        return key ? { ...param, value: key } : param;
+    };
+}
+
+/**
+ * Every slot the registry declares, the stored ones in place and the optional ones left out blank:
+ * `Armour (+3)` typed alone had no input for its conditional score, nor Poison for its Effect.
+ */
+function everySlot(entry) {
+    const own = entry.params ?? [];
+    const slots = getTrait(entry.family, entry.key)?.params ?? [];
+    if (!slots.length || own.some(p => !slots.some(slot => slot.slot === p.slot))) return own;
+    return slots.map(slot => own.find(p => p.slot === slot.slot)
+        ?? (slot.optional ? { slot: slot.slot, value: "", num: null } : null)).filter(Boolean);
+}
+
+/** Say which traits a new one displaced, so a replacement is never silent. */
+export function notifyReplaced(replaced, entries) {
+    if (!replaced.length) return;
+    const added = entries.at(-1);
+    ui.notifications.info(game.i18n.format("MGT2.Items.TraitReplaced",
+        { old: replaced.map(formatTrait).join(", "), new: traitLabel(added) }));
 }
 
 /** The chip row's autocomplete: one input that commits on Enter or on leaving the field. */
@@ -761,7 +883,7 @@ export function prepareTraitBlock(entries, property, family, label, glossed = fa
             custom: entry.key === CUSTOM_KEY,
             label: traitLabel(entry),
             gloss: glossed ? traitGloss(entry) : "",
-            params: (entry.params ?? []).map(p => ({ ...p, slotLabel: slotLabel(p.slot) }))
+            params: everySlot(entry).map(p => ({ ...p, slotLabel: slotLabel(p.slot) }))
         }))
     };
 }

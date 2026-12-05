@@ -294,6 +294,8 @@ export class CharacterData extends ActorBaseData {
         // Replace, not stack: no volume states which, and the corpus says "ADDITIONAL modifiers" on
         // the one occasion it means to add.
         const species = {};
+        this.speciesDelta = {};
+        this.augmentDelta = {};
         const sex = MGT2Helper.skillSlug(this.personal.sex);
         for ( const item of this.speciesItems ) {
             for ( const modifier of item.system.modifiers ?? [] ) {
@@ -307,7 +309,8 @@ export class CharacterData extends ActorBaseData {
             const c = this.characteristics[key];
             // Folio 52: the modifier may pass 15 but cannot take the score under 1, and it is applied
             // as the score is rolled — so the floor binds the species delta, not the radiation loss.
-            c.auto += (c.base > 0) ? Math.max(1 - c.base, delta) : delta;
+            this.speciesDelta[key] = (c.base > 0) ? Math.max(1 - c.base, delta) : delta;
+            c.auto += this.speciesDelta[key];
         }
         const outranked = this.augmentIssues.characteristic;
         for ( const item of this.parent.items ) {
@@ -315,7 +318,9 @@ export class CharacterData extends ActorBaseData {
             if ( (item.system.subType !== "augment") || !item.system.equipped || outranked.includes(item.id) ) continue;
             for ( const modifier of item.system.augment?.modifiers ?? [] ) {
                 const c = this.characteristics[modifier.characteristic];
-                if ( c && Number.isFinite(modifier.value) ) c.auto += modifier.value;
+                if ( !c || !Number.isFinite(modifier.value) ) continue;
+                c.auto += modifier.value;
+                this.augmentDelta[modifier.characteristic] = (this.augmentDelta[modifier.characteristic] ?? 0) + modifier.value;
             }
         }
         for ( const entry of this.characteristicLog ) {
@@ -369,7 +374,7 @@ export class CharacterData extends ActorBaseData {
             for ( const [key, delta] of Object.entries(entry.changes ?? {}) ) {
                 const c = this.characteristics[key];
                 if ( !c ) continue;
-                running[key] = (running[key] ?? c.base) + delta;
+                running[key] = (running[key] ?? (c.base + (this.speciesDelta[key] ?? 0))) + delta;
                 if ( MGT2.CharacteristicCare.crisisExempt.includes(key) ) {
                     lost ||= (entry.source === "ageing") && (running[key] <= 0) && ((running[key] - delta) > 0);
                 }
@@ -555,6 +560,37 @@ export class CharacterData extends ActorBaseData {
         }
     }
 
+    /**
+     * CSC folio 70-71: each skill a running Expert package mimics, by its best rating — DM+1 to a holder through
+     * an interface, the rating −1 to anyone else through Intellect. @type {object[]}
+     */
+    get expertSkills() {
+        const rule = MGT2.ExpertSoftware;
+        const named = (item, list) => list.some(entry => item.name.trim().toLowerCase().startsWith(entry));
+        const runs = item => (item.type === "item") && (item.system.subType === "software") && !item.system.software.tlBlocked
+            && MGT2Helper.runsSoftware(this.parent.items.get(item.system.software.computerId));
+        const programs = this.parent.items.filter(runs);
+        const best = new Map();
+        for (const item of programs) {
+            const skill = item.system.software.skill;
+            const rating = item.system.software.bandwidthRun;
+            if (!skill || !(rating >= 1)) continue;
+            const host = this.parent.items.get(item.system.software.computerId);
+            const beside = programs.filter(other => other.system.software.computerId === host.id);
+            const held = this.skillLevel(skill) !== null;
+            const access = held
+                ? (MGT2Helper.matchesSkill(MGT2Helper.specialised(host)?.software ?? "", rule.host)
+                    || beside.some(other => named(other, rule.skilled)))
+                : beside.some(other => named(other, rule.unskilled));
+            if (!access) continue;
+            const slug = MGT2Helper.skillSlug(skill);
+            if ((best.get(slug)?.rating ?? 0) >= rating) continue;
+            best.set(slug, { slug, skill, rating, held, program: item.name, ceiling: 8 + (2 * rating),
+                characteristics: rule.characteristics });
+        }
+        return [...best.values()];
+    }
+
     /** Core p.83: 3 + the patient's END DM + the doctor's Medic skill, per day. */
     medicalCarePoints(medic) {
         return 3 + this.enduranceDM + (Math.trunc(medic) || 0);
@@ -583,7 +619,7 @@ export class CharacterData extends ActorBaseData {
     get augmentTL() {
         let best = null;
         for (const item of this.parent.items) {
-            if ((item.type !== "equipment") || (item.system.subType !== "augment")) continue;
+            if ((item.type !== "equipment") || (item.system.subType !== "augment") || !item.system.equipped) continue;
             const tl = MGT2Helper.tlNumber(item.system.tl);
             if (tl === null) continue;
             if (!best || (tl > best.tl)) best = { tl, name: item.name };
@@ -599,6 +635,22 @@ export class CharacterData extends ActorBaseData {
     /** Everything software can be loaded onto, which is what the software select offers. @type {Item[]} */
     get computers() {
         return this.parent.items.filter(i => MGT2Helper.runsSoftware(i)).sort(MGT2Helper.compareByName);
+    }
+
+    /** Core p.83, Companion p.50: a revive and a knockout hold only while the wound that set them stands. @inheritDoc */
+    _onUpdate(changed, options, userId) {
+        super._onUpdate(changed, options, userId);
+        if ( (userId !== game.user.id) || !changed.system?.characteristics ) return;
+        const states = this.parent._source.system.states ?? {};
+        const awake = this.characteristics[this.stunLink]?.value > 0;
+        const reset = {};
+        if ( states.knockedOut && awake ) reset.knockedOut = false;
+        const knocked = states.knockedOut && !awake && Rules.on("knockoutBlow") && !this.hitsInForce;
+        if ( !knocked && !this.damageStates.unconscious ) {
+            if ( states.consciousWound >= 0 ) reset.consciousWound = -1;
+            if ( states.reviveFailures > 0 ) reset.reviveFailures = 0;
+        }
+        if ( !foundry.utils.isEmpty(reset) ) this.parent.update({ system: { states: reset } });
     }
 
     /** @inheritDoc */

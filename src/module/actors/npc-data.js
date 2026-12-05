@@ -1,7 +1,7 @@
 import { MGT2 } from "../config.js";
 import { MGT2Helper } from "../helper.js";
 import { ActorBaseData, createCharacteristicField, withPersonal } from "./actor-base-data.js";
-import { createTraitsField } from "../traits.js";
+import { createTraitsField, speedBandKey } from "../traits.js";
 
 const fields = foundry.data.fields;
 
@@ -159,11 +159,14 @@ export class NpcData extends ActorBaseData {
         if (this.hitsInForce || !(hits.max > 0) || !this.damageChain.includes("hits")) {
             return super.damageStatesFor(characteristics);
         }
+        // Core p.79: Stun is "non-lethal damage, incapacitating a living target rather than killing
+        // it" — the ladder reads the lethal wound; the stun sub-track has its own rung (p.84).
+        const wound = Math.max(0, hits.damage - this.stun);
         return {
             // "at the referee's option" — reported, never acted on.
-            drivenOff: hits.damage >= (hits.max / 2),
-            ...ActorBaseData.hitsLadder(hits.max, hits.damage),
-            destroyed: hits.damage >= (2 * hits.max)
+            drivenOff: wound >= (hits.max / 2),
+            ...ActorBaseData.hitsLadder(hits.max, wound),
+            destroyed: wound >= (2 * hits.max)
         };
     }
 
@@ -207,6 +210,11 @@ export class NpcData extends ActorBaseData {
             - Math.abs(MGT2Helper.traitScore(this.traits, "small"));
     }
 
+    /** What an attack on this NPC gains from its size: Small and Large count against ranged attacks (Core p.85). */
+    targetAttackDM(ranged) {
+        return ranged ? this.sizeDM : 0;
+    }
+
     /** The Animal Size row the stored Hits fall in (Core p.89). */
     get sizeBand() {
         const hits = this.characteristics.hits.max;
@@ -228,6 +236,15 @@ export class NpcData extends ActorBaseData {
 
         // Fight or Flight (Core p.90), keyed on the pattern alone.
         this.reaction = MGT2.Reactions[this.behaviour.pattern] ?? null;
+
+        // Core p.85: "Flyer (X) … may travel at a maximum Speed Band listed in the Flyer trait". The
+        // trait is the fact; the stored band is read only by an NPC that carries no Flyer trait.
+        const flyer = this.traitMap?.flyer;
+        if (flyer) {
+            const band = Object.keys(MGT2.SpeedBands)
+                .indexOf(speedBandKey(flyer.params.find(p => p.slot === "band")?.value));
+            this.speed.fly = (band >= 0) ? band : this.speed.fly;
+        }
 
         this.inventory = { armor: 0, weight: 0, encumbrance: { normal: 0, heavy: 0 } };
         this.prepareArmor();
@@ -261,16 +278,57 @@ export class NpcData extends ActorBaseData {
         // A duplicate arrives with its own chain already written; only a blank actor takes the preset.
         if (data.system?.config?.damageOrder) return;
         const preset = NpcData.PRESETS[this.subType] ?? NpcData.PRESETS.person;
+        const items = (this.subType === "creature")
+            ? [...(data.items ?? []), ...NpcData.defaultSkills(data.items ?? [])] : (data.items ?? []);
         this.parent.updateSource({
             prototypeToken: { actorLink: preset.actorLink },
-            system: this.presetSource(this.subType)
+            system: this.presetSource(this.subType),
+            items
         });
+    }
+
+    /**
+     * Core p.84: "Unless otherwise stated, all animals have Athletics 0 and Survival 0." A creature
+     * typed by hand had neither, and rolled both at DM-3.
+     * @param {object[]} held   The items the actor already has, as sources or documents
+     * @returns {object[]}      Creation data for whichever of the two is missing
+     */
+    static defaultSkills(held) {
+        return NpcData.CREATURE_SKILLS
+            .filter(name => !held.some(item => (item.type === "talent") && MGT2Helper.matchesSkill(item.name, name)))
+            .map(name => ({ name, type: "talent", system: { subType: "skill", level: 0 },
+                flags: { mgt2: { assumed: true } } }));
+    }
+
+    static CREATURE_SKILLS = Object.freeze(["Athletics", "Survival"]);
+
+    /**
+     * Switching to the creature preset gives the two skills it assumes; switching away takes back
+     * those it gave, while still at 0: a person keeps no animal's Athletics 0 it never learnt.
+     * @inheritDoc
+     */
+    _onUpdate(changed, options, userId) {
+        super._onUpdate(changed, options, userId);
+        const subType = changed.system?.subType;
+        if ( (userId !== game.user.id) || !subType ) return;
+        if ( subType === "creature" ) {
+            const missing = NpcData.defaultSkills(this.parent.items.contents);
+            if ( missing.length ) this.parent.createEmbeddedDocuments("Item", missing);
+            return;
+        }
+        const assumed = this.parent.items.filter(item => item.getFlag("mgt2", "assumed")
+            && (item.type === "talent") && ((item.system.level ?? 0) === 0));
+        if ( assumed.length ) this.parent.deleteEmbeddedDocuments("Item", assumed.map(item => item.id));
     }
 
     /** Switching the preset re-applies it in the same update. @inheritDoc */
     async _preUpdate(changes, options, user) {
+        if ( (await super._preUpdate(changes, options, user)) === false ) return false;
         const subType = changes.system?.subType;
         if (!subType || (subType === this.subType)) return;
         changes.system = foundry.utils.mergeObject(this.presetSource(subType), changes.system);
+        // The token link too: a person turned creature kept a linked token, and its herd one pool.
+        const actorLink = (NpcData.PRESETS[subType] ?? NpcData.PRESETS.person).actorLink;
+        changes.prototypeToken = foundry.utils.mergeObject({ actorLink }, changes.prototypeToken ?? {});
     }
 }

@@ -9,7 +9,7 @@ const PERSON_TYPES = new Set(["character", "npc", "robot"]);
 
 // A sub-type a SYSTEM declares is not namespaced: `Document.TYPES` reports `["base", "person"]`, so
 // this is the string both the registration and the model key use.
-const PERSON = "person";
+export const PERSON = "person";
 export const CREW = "crew";
 
 /**
@@ -88,6 +88,15 @@ export class PersonCombatantData extends foundry.abstract.TypeDataModel {
         if ( this.tactics !== null ) return this.tactics;
         return tacticsHolder(this.parent.parent, this.side)?.system.tactics ?? 0;
     }
+
+    /** Core p.73: one Tactics check a side, so a holder joining a side that has one gives theirs up. @inheritDoc */
+    async _preUpdate(changes, options, user) {
+        if ( (await super._preUpdate(changes, options, user)) === false ) return false;
+        const side = changes.system?.side;
+        if ( (side === undefined) || (side === this.side) || (this.tactics === null) ) return;
+        const held = tacticsHolder(this.parent.parent, side);
+        if ( held && (held !== this.parent) ) foundry.utils.setProperty(changes, "system.tactics", null);
+    }
 }
 
 /** One crew member of one ship, for one encounter. */
@@ -133,10 +142,24 @@ export class CrewCombatantData extends foundry.abstract.TypeDataModel {
         return this.parent.group?.system?.ship ?? null;
     }
 
+    /**
+     * The roster row this Combatant came from: found by its actor, since a roster edited mid-fight
+     * moves the rows, and by the stored index for a row nobody staffs.
+     */
+    get stationIndex() {
+        const crew = this.ship?.system.crew ?? [];
+        const at = Number.isInteger(this.station) && crew[this.station] ? this.station : null;
+        const uuid = this.parent.actorId ? `Actor.${this.parent.actorId}` : null;
+        if ( !uuid || (crew[at]?.actor === uuid) ) return at;
+        const found = crew.findIndex(row => row.actor === uuid);
+        if ( found >= 0 ) return found;
+        return crew[at]?.actor ? null : at;
+    }
+
     /** The roster row this Combatant came from. */
     get rosterRow() {
-        if ( !Number.isInteger(this.station) ) return null;
-        return this.ship?.system.crew[this.station] ?? null;
+        const index = this.stationIndex;
+        return (index === null) ? null : (this.ship?.system.crew[index] ?? null);
     }
 
     /** The `role` Item id the station is, read through the row rather than stored. */
@@ -241,9 +264,9 @@ export class MGT2Combatant extends Combatant {
     }
 
     /** The combatant this sheet's actor is acting as. @returns {MGT2Combatant|null} */
-    static forActor(actor, token) {
-        if ( !actor || !game.combat ) return null;
-        const combatants = game.combat.getCombatantsByActor(actor) ?? [];
+    static forActor(actor, token, combat = game.combat) {
+        if ( !actor || !combat ) return null;
+        const combatants = combat.getCombatantsByActor(actor) ?? [];
         if ( token ) return combatants.find(entry => entry.token?.id === token.id) ?? null;
         // The sheet is the base actor's, and every unlinked token shares its actorId — so only a
         // linked token's combatant, or one placed with no token at all, is unambiguously this one.
@@ -389,10 +412,12 @@ export class MGT2Combatant extends Combatant {
         const reaction = MGT2.CombatReactions[key];
         if ( !reaction ) return 0;
         if ( Number.isInteger(reaction.dm) ) return reaction.dm;
-        const level = actor?.items?.find(item => (item.type === "talent")
+        // Core p.76 parries with the Melee speciality the defender is best at, not the first one listed.
+        const levels = (actor?.items ?? []).filter(item => (item.type === "talent")
             && (item.system.subType === "skill")
             && (reaction.skills ?? []).some(name => MGT2Helper.matchesSkillItem(item, name)))
-            ?.system.level ?? null;
+            .map(item => item.system.level ?? 0);
+        const level = levels.length ? Math.max(...levels) : null;
         const characteristic = reaction.characteristic
             ? (actor?.system.characteristics?.[reaction.characteristic]?.dm ?? 0) : null;
         const best = Math.max(level ?? 0, characteristic ?? 0);

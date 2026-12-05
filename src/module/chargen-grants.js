@@ -127,7 +127,8 @@ export const Grants = {
             return game.i18n.localize("MGT2.Loss.PsiLost");
         }
         const held = actor.system.characteristics[grant.characteristic];
-        const current = (held?.base ?? 0) + (held?.auto ?? 0);
+        // Core p.107 takes an augment past the maximum, so the score a grant reads is the unaugmented one.
+        const current = (held?.base ?? 0) + (held?.auto ?? 0) - (actor.system.augmentDelta?.[grant.characteristic] ?? 0);
         // The one form that lives on rank rows: `SOC 10 or SOC +1, whichever is higher` is max(current
         // + 1, floor), and the floor is per ROW because one ladder prints 10 then 12.
         const raised = Math.max(current + 1, grant.floor ?? 0) - current;

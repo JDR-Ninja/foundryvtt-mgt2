@@ -353,6 +353,16 @@ MGT2.ShipCheckSkills = Object.freeze({
 // CSC folio 66's exception: Interface runs alongside one other Bandwidth 0 program. A name only.
 MGT2.InterfaceSoftware = Object.freeze(["interface"]);
 
+// CSC folio 70-71: what lets a Traveller use an Expert package, read off the programs beside it on
+// one host; Expert/N reaches a target of 8 + 2N (Core folio 112).
+MGT2.ExpertSoftware = Object.freeze({
+    characteristics: Object.freeze(["intellect", "education"]),
+    skilled: Object.freeze(["intelligent interface", "interface intelligente", "digital friend", "intellect"]),
+    unskilled: Object.freeze(["intellect"]),
+    host: "expert",
+    dm: 1
+});
+
 // Core p.172 launches these in salvos and HG p.29 exempts them from the mount's damage multiple.
 MGT2.MissileWeapons = Object.freeze(["missile", "torpedo", "torpille"]);
 
@@ -1327,6 +1337,12 @@ MGT2.RepairSpecialities = Object.freeze({
     powerPlant: ["power", "énergie"], crew: ["life support", "support de vie"]
 });
 MGT2.RepairDrones = Object.freeze(["repair drone", "drones de reparation"]);
+
+// Core folio 170: a Weapon critical disables or destroys a weapon; the referee marks which mount.
+MGT2.ShipMountStates = Object.freeze({
+    disabled: {label: "MGT2.Criticals.States.disabled"},
+    destroyed: {label: "MGT2.Criticals.States.destroyed"}
+});
 
 // Spacecraft weapon mounts (HG p.26, p.29, p.34-35).
 MGT2.ShipMounts = Object.freeze({
@@ -2985,12 +3001,14 @@ MGT2.DoseResets = Object.freeze({
 // the printed unit.
 MGT2.DoseUnits = Object.freeze({
     // Core folio 73: a combat round is six seconds, and the one interval Foundry is let to advance.
-    round: { unit: "rounds", per: 1, words: Object.freeze(["round", "rounds", "tour", "tours"]) },
-    second: { unit: "seconds", per: 1, words: Object.freeze(["second", "seconds", "seconde", "secondes"]) },
-    minute: { unit: "minutes", per: 1, words: Object.freeze(["minute", "minutes"]) },
-    hour: { unit: "hours", per: 1, words: Object.freeze(["hour", "hours", "heure", "heures"]) },
-    day: { unit: "days", per: 1, words: Object.freeze(["day", "days", "jour", "jours", "journee", "journees"]) },
-    week: { unit: "days", per: 7, words: Object.freeze(["week", "weeks", "semaine", "semaines"]) }
+    round: { unit: "rounds", per: 1, words: Object.freeze(["round", "rounds", "tour", "tours", "ronda", "rondas", "asalto", "asaltos", "rodada", "rodadas"]) },
+    second: { unit: "seconds", per: 1, words: Object.freeze(["second", "seconds", "seconde", "secondes", "segundo", "segundos"]) },
+    minute: { unit: "minutes", per: 1, words: Object.freeze(["minute", "minutes", "minuto", "minutos"]) },
+    hour: { unit: "hours", per: 1, words: Object.freeze(["hour", "hours", "heure", "heures", "hora", "horas"]) },
+    day: { unit: "days", per: 1, words: Object.freeze(["day", "days", "jour", "jours", "journee", "journees", "dia", "dias"]) },
+    week: { unit: "days", per: 7, words: Object.freeze(["week", "weeks", "semaine", "semaines", "semana", "semanas"]) },
+    // The Imperial calendar has no month: four weeks, Core folio 153's maintenance period.
+    month: { unit: "days", per: 28, words: Object.freeze(["month", "months", "mois", "mes", "meses"]) }
 });
 
 // Companion p.59-64. `physicalOnly` separates the two directions: low gravity costs physical checks

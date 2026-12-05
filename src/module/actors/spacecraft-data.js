@@ -242,7 +242,9 @@ export class SpacecraftData extends CraftData {
                 popup: new fields.BooleanField({ required: false, initial: false }),
                 // Per mount and never a ship-wide pool: a turret missile rack holds twelve whatever
                 // it contains (HG p.28).
-                ammo: count(0)
+                ammo: count(0),
+                // Core folio 170: what a Weapon critical left of it; blank is working.
+                state: new fields.StringField({ required: false, blank: true, initial: "", choices: MGT2.ShipMountStates })
             }), { initial: [] }),
 
             screens: new fields.ArrayField(new fields.SchemaField({
@@ -596,9 +598,18 @@ export class SpacecraftData extends CraftData {
     softwareRating(key) {
         const entry = MGT2.ShipSoftware[key];
         if (!entry) return 0;
+        // A package the hull's TL blocks never runs; once anything is started, only what is started
+        // counts, and a hull nobody has started anything on counts what it carries.
+        const hullTL = MGT2Helper.tlNumber(this.tl);
+        const programs = (this.parent?.items ?? []).filter(item => (item.type === "component")
+            && (item.system.category === "software"));
+        const started = this.computer?.running ?? new Set();
+        const anyStarted = (this.parent?.items ?? []).some(item => SpacecraftData.#programOf(item) && started.has(item.id));
         let best = 0;
-        for (const item of this.parent?.items ?? []) {
-            if ((item.type !== "component") || (item.system.category !== "software")) continue;
+        for (const item of programs) {
+            const softwareTL = MGT2Helper.tlNumber(item.system.tl);
+            if ((softwareTL !== null) && (hullTL !== null) && (softwareTL > hullTL)) continue;
+            if (anyStarted && !started.has(item.id)) continue;
             const name = SpacecraftData.#plainName(item.name);
             if (!entry.names.some(match => name.includes(match))) continue;
             if (entry.unless?.some(match => name.includes(match))) continue;

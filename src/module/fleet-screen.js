@@ -490,7 +490,7 @@ export class FleetCombatScreen extends MGT2Screen(HandlebarsApplicationMixin(App
             armour: system.armour,
             thrust: system.thrust,
             hull: system.hull,
-            batteries: this.#batteries(system.fighter, combatant.id),
+            batteries: this.#batteries(system.fighter, combatant.id, system.hull.strength),
             // Folio 107's sample squadron carries missile racks, so a wing launches salvoes like a
             // hull — what folio 114 denies it is the DEFENCES half, not the weapons.
             warheads: Object.entries(MGT2.FleetWarheads).map(([key, entry]) => ({
@@ -525,8 +525,10 @@ export class FleetCombatScreen extends MGT2Screen(HandlebarsApplicationMixin(App
     }
 
     /** Folio 107's WEAPONS panel: `100 x Turrets (beam lasers)` on one line. */
-    #batteries(actor, contactId) {
-        return fleetBatteries(actor).map(row => {
+    #batteries(actor, contactId, strength = 1) {
+        return fleetBatteries(actor).map(battery => {
+            // Folio 107's sample wing fires "300 Pulse Laser": a squadron's weapons are one fighter's times the fighters left.
+            const row = { ...battery, count: battery.count * Math.max(0, strength) };
             const key = `${contactId}|${row.mount}|${row.id}|${row.name}`;
             return {
                 ...row, key,
@@ -863,7 +865,9 @@ export class FleetCombatScreen extends MGT2Screen(HandlebarsApplicationMixin(App
         }
         const battery = this.#batteryOf(attacker, target.dataset.battery);
         if ( !battery ) return;
-        const count = Math.max(1, Math.min(battery.count, this.#firing.get(battery.key) ?? battery.count));
+        // Folio 117: a battery declared at 0 is not firing this round.
+        const count = Math.min(battery.count, this.#firing.get(battery.key) ?? battery.count);
+        if ( count <= 0 ) return ui.notifications.warn(game.i18n.format("MGT2.Fleet.Screen.NoneFiring", { weapon: battery.name }));
         const options = { ...this.#options, customised: this.#options.customised || battery.customisedOn };
 
         let result = null;
@@ -882,6 +886,9 @@ export class FleetCombatScreen extends MGT2Screen(HandlebarsApplicationMixin(App
             result = await FleetAttack.resolveStandard({
                 attacker, target: victim, weapon: battery, count, ...options });
         }
+        // The meson and AP riders name one weapon, so the next battery starts without them.
+        this.#options.ignoresArmour = false;
+        this.#options.armourPiercing = false;
         if ( !result ) return this.render();
         this.#attack = {
             weapon: battery.name, count, mount: battery.mount,
@@ -901,8 +908,10 @@ export class FleetCombatScreen extends MGT2Screen(HandlebarsApplicationMixin(App
     }
 
     #batteryOf(combatant, key) {
-        const actor = (combatant.type === SQUADRON) ? combatant.system.fighter : combatant.system.ship;
-        return this.#batteries(actor, combatant.id).find(row => row.key === key) ?? null;
+        const wing = combatant.type === SQUADRON;
+        const actor = wing ? combatant.system.fighter : combatant.system.ship;
+        return this.#batteries(actor, combatant.id, wing ? combatant.system.hull.strength : 1)
+            .find(row => row.key === key) ?? null;
     }
 
     /**
@@ -998,7 +1007,7 @@ export class FleetCombatScreen extends MGT2Screen(HandlebarsApplicationMixin(App
         const dealt = Math.max(0, attack.damage - reduction);
         const applied = await FleetAttack.apply(victim, dealt);
         const criticals = await FleetAttack.criticals({
-            attacker, target: victim,
+            attacker, target: victim, dealt: applied.damage ?? 0,
             crossings: applied.crossings ?? 0, weapon: { mount: attack.mount ?? "" } });
         this.#attack = { ...attack, applied: { ...applied, reduction, dealt }, criticals };
         this.#mitigate = { pool: "", points: 0 };

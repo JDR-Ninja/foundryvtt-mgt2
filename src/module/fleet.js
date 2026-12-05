@@ -731,7 +731,9 @@ export class FleetGroupData extends foundry.abstract.TypeDataModel {
     }
 
     get thrustDerived() {
-        const thrusts = this.line.map(combatant => combatant.system.thrust);
+        // A wreck no longer holds the formation back; a fleet with nothing left keeps its last figure.
+        const live = this.line.filter(c => c.system.ship && !c.system.eliminated);
+        const thrusts = (live.length ? live : this.line).map(c => c.system.thrust);
         return thrusts.length ? Math.min(...thrusts) : 0;
     }
 
@@ -1243,7 +1245,8 @@ export class SquadronData extends foundry.abstract.TypeDataModel {
      * worth is eliminated.
      */
     get hull() {
-        const perFighter = Math.max(1, this.stats?.hull ?? 0);
+        // Unlike a ship's (folio 111), a fighter's Hull is not divided by 3.5.
+        const perFighter = Math.max(1, this.fighter?.system.characteristics.hull.max ?? 0);
         const max = perFighter * this.count;
         const damage = Math.min(max, this.damage);
         const lost = Math.min(this.count, Math.floor(damage / perFighter));

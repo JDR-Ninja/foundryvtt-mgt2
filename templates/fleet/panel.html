@@ -387,6 +387,7 @@
 		</dl>
 		{{#each attack.last.criticals.hits as |hit|}}
 		<span class="why">{{localize 'MGT2.Fleet.Screen.CriticalHit' roll=hit.roll location=(localize hit.label) severity=hit.severity}}</span>
+		{{#if hit.hullPercent}}<span class="why">{{localize 'MGT2.Fleet.Screen.HullCritical' percent=hit.hullPercent.percent of=hit.hullPercent.of points=hit.hullPercent.points}}</span>{{/if}}
 		{{/each}}
 		{{/if}}
 	</div>

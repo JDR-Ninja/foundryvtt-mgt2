@@ -41,8 +41,7 @@
     "power": 4,
     "natural": false,
     "traits": [
-      { "family": "shipWeapon", "key": "ap", "params": [{ "slot": "score", "value": "5", "num": 5 }], "note": "" },
-      { "family": "shipWeapon", "key": "smart", "params": [], "note": "" }
+      { "family": "shipWeapon", "key": "ap", "params": [{ "slot": "score", "value": "5", "num": 5 }], "note": "" }
     ],
     "options": []
   },

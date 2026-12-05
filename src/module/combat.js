@@ -1,7 +1,8 @@
 import { MGT2 } from "./config.js";
 import { Checks, renderRollCard } from "./checks.js";
-import { CREW } from "./combatant.js";
+import { CREW, PERSON } from "./combatant.js";
 import { MGT2Helper } from "./helper.js";
+import { RollPromptHelper } from "./roll-prompt.js";
 import { Rules } from "./rules.js";
 
 const fields = foundry.data.fields;
@@ -31,6 +32,39 @@ const BANDS = Object.freeze(Object.keys(MGT2.ShipRangeBands));
 export const STEPS = Object.freeze(Object.keys(MGT2.CombatSteps).filter(key => key !== "reaction"));
 
 const ID = /^[a-zA-Z0-9]{16}$/;
+
+/** An Effect that holds for one named round. */
+const roundEffect = () => new fields.SchemaField({
+    effect: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
+    round: new fields.NumberField({ required: false, nullable: true, integer: true, min: 0, initial: null })
+});
+
+/** Salvoes whose impact is being rolled: a second click before the first lands is dropped. */
+const striking = new Set();
+
+/** A player rolls their own ship's Initiative; the group is the referee's to write. */
+export const SHIP_INITIATIVE_QUERY = "mgt2.shipInitiative";
+
+/** Write a player's rolled Initiative, only for a ship that player owns. */
+export async function onShipInitiative({ group: uuid, total } = {}, { user } = {}) {
+    const group = foundry.utils.fromUuidSync(uuid, { strict: false });
+    if ( (group?.type !== SHIP) || !Number.isFinite(total) ) return false;
+    if ( !group.system.ship?.testUserPermission(user, "OWNER") ) return false;
+    await group.update({ initiative: total });
+    return true;
+}
+
+/** An attacker ticks the target's Evasive Action; the target's group is the referee's to write. */
+export const SHIP_EVADE_QUERY = "mgt2.shipEvade";
+
+/** Folio 171's Thrust for one dodge, spent by the GM for a player who owns a ship in that fight. */
+export async function onShipEvade({ group: uuid } = {}, { user } = {}) {
+    const group = foundry.utils.fromUuidSync(uuid, { strict: false });
+    if ( group?.type !== SHIP ) return false;
+    const fighting = group.parent.system.shipGroups?.some(entry => entry.system.ship?.testUserPermission(user, "OWNER"));
+    if ( !user?.isGM && !fighting ) return false;
+    return group.system.spendEvasion();
+}
 
 /**
  * A range band belongs to a PAIR of ships, and the map is keyed by the two CombatantGroup ids
@@ -150,8 +184,47 @@ export class ShipGroupData extends foundry.abstract.TypeDataModel {
             // Core folio 165: one Tactics (naval) check by the commander of a ship or of a whole
             // fleet, its Effect added to Initiative.
             tacticsEffect: new fields.NumberField({
-                required: true, nullable: false, integer: true, initial: 0 })
+                required: true, nullable: false, integer: true, initial: 0 }),
+            // Core folio 171: the captain's Leadership Effect, even negative, on the next round's
+            // Initiative only: `improve` waits for its round, `improved` is what the total carries.
+            improve: roundEffect(),
+            improved: roundEffect()
         };
+    }
+
+    /** A Tactics Effect entered once the Initiative is rolled moves the total by the difference. @inheritDoc */
+    async _preUpdate(changes, options, user) {
+        if ( (await super._preUpdate(changes, options, user)) === false ) return false;
+        const next = changes.system?.tacticsEffect;
+        if ( (next === undefined) || ("initiative" in changes) || !Number.isFinite(this.parent.initiative) ) return;
+        const delta = (Math.trunc(Number(next)) || 0) - this.tacticsEffect;
+        if ( delta ) changes.initiative = this.parent.initiative + delta;
+    }
+
+    /** Record the captain's Leadership Effect for the round after this one; 0 clears it. */
+    async setImprove(effect) {
+        const value = Math.trunc(Number(effect)) || 0;
+        const round = (this.parent.parent?.round ?? 0) + 1;
+        return this.parent.update({ system: { improve: { effect: value, round: value ? round : null } } });
+    }
+
+    /** The turn of the round: an Effect leaves the total after its round and the waiting one enters. */
+    improveChanges(ended) {
+        const finite = Number.isFinite(this.parent.initiative);
+        let total = this.parent.initiative;
+        const system = {};
+        if ( this.improved.effect && (this.improved.round <= ended) ) {
+            if ( finite ) total -= this.improved.effect;
+            system.improved = { effect: 0, round: null };
+        }
+        const { effect, round } = this.improve;
+        if ( effect && (round === ended + 1) && finite ) {
+            total += effect;
+            system.improved = { effect, round };
+            system.improve = { effect: 0, round: null };
+        } else if ( effect && (round !== null) && (round <= ended) ) system.improve = { effect: 0, round: null };
+        if ( !Object.keys(system).length ) return null;
+        return { system, ...((finite && (total !== this.parent.initiative)) ? { initiative: total } : {}) };
     }
 
     /** The Combatants in this group. */
@@ -167,8 +240,8 @@ export class ShipGroupData extends foundry.abstract.TypeDataModel {
 
     /** The crew, in the ship's own roster order. */
     get crew() {
-        // `station` IS the roster index, so it is the order.
-        const at = combatant => combatant.system.station ?? Number.MAX_SAFE_INTEGER;
+        // The roster row's index is the order.
+        const at = combatant => combatant.system.stationIndex ?? Number.MAX_SAFE_INTEGER;
         return this.combatants.filter(combatant => combatant.type === CREW)
             .sort((a, b) => at(a) - at(b));
     }
@@ -203,9 +276,11 @@ export class ShipGroupData extends foundry.abstract.TypeDataModel {
     get pilotSkill() {
         const pilot = this.crewOn("pilot")?.actor;
         if ( !pilot ) return this.ship?.system.pilotSkill ?? 0;
-        const skill = pilot.items?.find(item => (item.type === "talent")
-            && (item.system.subType === "skill") && MGT2Helper.matchesSkill(item.name, "pilot"));
-        return skill?.system.level ?? 0;
+        // Core folio 59: the best Pilot held, and the unskilled DM−3 when none is.
+        const levels = (pilot.items ?? []).filter(item => (item.type === "talent")
+            && (item.system.subType === "skill") && MGT2Helper.matchesSkill(item.name, "pilot"))
+            .map(item => item.system.level ?? 0);
+        return levels.length ? Math.max(...levels) : RollPromptHelper.untrained(pilot).dm;
     }
 
     /** Core folio 165, plus the commander's Tactics (naval) Effect. */
@@ -237,6 +312,18 @@ export class ShipGroupData extends foundry.abstract.TypeDataModel {
     /** Core folio 171: evasive action is paid for with Thrust the pilot did NOT spend. */
     get held() {
         return Math.max(0, this.available - this.allocated);
+    }
+
+    /** Core folio 171: one unspent Thrust per attack dodged, refused once none is left. */
+    async spendEvasion() {
+        if ( this.held <= 0 ) {
+            ui.notifications.warn(game.i18n.format("MGT2.SpaceCombat.NoThrustToEvade", { name: this.parent.name }));
+            return false;
+        }
+        const spent = [...this.thrust.spent.map(row => ({ ...row })),
+            { label: game.i18n.localize("MGT2.SpaceCombat.EvasiveAction"), points: 1, movement: false }];
+        await this.parent.update({ system: { thrust: { spent } } });
+        return true;
     }
 
     get opponent() {
@@ -274,11 +361,20 @@ export class ShipGroupData extends foundry.abstract.TypeDataModel {
         return together ? (this.movement + other.movement) : (this.movement - other.movement);
     }
 
-    /** Roll the ship's Initiative. */
+    /** Roll the ship's Initiative where the table sees it; a player's total is written by the referee. */
     async rollInitiative() {
         if ( this.parent.type !== SHIP ) return this.parent;
+        if ( !this.parent.canUserModify(game.user, "update") && !this.ship?.isOwner ) {
+            return void ui.notifications.warn(game.i18n.localize("MGT2.SpaceCombat.NoPermission"));
+        }
         const roll = await foundry.dice.Roll.create(this.initiativeFormula).evaluate();
-        return this.parent.update({ initiative: roll.total });
+        await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.ship }),
+            flavor: game.i18n.format("COMBAT.RollsInitiative", { name: this.parent.name }) });
+        if ( this.parent.canUserModify(game.user, "update") ) return this.parent.update({ initiative: roll.total });
+        const gm = game.users.activeGM;
+        if ( !gm || !game.user.hasPermission("QUERY_USER") ) return void ui.notifications.warn(game.i18n.localize("MGT2.SpaceCombat.NoPermission"));
+        await gm.query(SHIP_INITIATIVE_QUERY, { group: this.parent.uuid, total: roll.total });
+        return this.parent;
     }
 
     /**
@@ -467,9 +563,16 @@ export class MissileSalvoData extends foundry.abstract.TypeDataModel {
             jammedRound: round, removed: Math.min(this.count, this.removed + taken) } });
     }
 
-    /** Core folio 173's attack roll: the missiles left, and nothing the gunner or the range gives. */
+    /**
+     * Core folio 173's attack roll: the missiles left, and nothing the gunner or the range gives;
+     * the firing ship's Launch Solution/X adds X (HG folio 74), the target's Evade/X takes X off.
+     */
     get attackRows() {
         const entries = [[game.i18n.localize("MGT2.SpaceCombat.SalvoMissiles"), this.remaining]];
+        const solution = this.shooterGroup?.system.ship?.system.softwareRating?.("launchSolution") ?? 0;
+        if ( solution ) entries.push([game.i18n.localize("MGT2.ShipSoftware.launchSolution"), solution]);
+        const evade = this.targetGroup?.system.ship?.system.softwareRating?.("evade") ?? 0;
+        if ( evade ) entries.push([game.i18n.localize("MGT2.ShipSoftware.evade"), -evade]);
         if ( this.launchBand === "distant" ) {
             entries.push([game.i18n.localize(MGT2.ShipRangeBands.distant.label), DISTANT_SALVO_DM]);
         }
@@ -520,15 +623,24 @@ export class MissileSalvoData extends foundry.abstract.TypeDataModel {
      */
     async attack() {
         const target = this.targetGroup;
+        if ( striking.has(this.parent.uuid) ) return null;
         if ( !target || this.eliminated ) {
             ui.notifications.warn(game.i18n.format("MGT2.SpaceCombat.SalvoNoTarget",
                 { name: this.parent.name }));
             return null;
         }
         const rows = this.attackRows;
+        striking.add(this.parent.uuid);
+        try { return await this.#strike(target, rows); }
+        finally { striking.delete(this.parent.uuid); }
+    }
+
+    /** The impact itself; the salvo is spent by it, so a second click finds nothing in the air. */
+    async #strike(target, rows) {
         const outcome = await Checks.resolve({
             formula: ["2d6", ...rows.parts].join(""), difficulty: "Average" });
         if ( !outcome ) return null;
+        const remaining = this.remaining;
 
         const missile = this.missile;
         const loaded = this.loaded;
@@ -536,13 +648,13 @@ export class MissileSalvoData extends foundry.abstract.TypeDataModel {
         const hit = outcome.effect >= 0;
         // Folio 173: "the Effect cannot be higher than the number of remaining missiles". The floor
         // of 1 is the damage pipeline's own, which multiplies after armour and never by zero.
-        const multiple = Math.max(1, Math.min(outcome.effect, this.remaining));
+        const multiple = Math.max(1, Math.min(outcome.effect, remaining));
         const lines = [];
         if ( this.smart ) {
             lines.push(game.i18n.format("MGT2.SpaceCombat.SalvoSmart", SMART_BOUNDS));
         }
         lines.push(MGT2Helper.plural(hit ? "MGT2.SpaceCombat.SalvoHit" : "MGT2.SpaceCombat.SalvoMissed",
-            this.remaining, { name: target.name, multiple, missiles: this.remaining }));
+            remaining, { name: target.name, multiple, missiles: remaining }));
 
         const flags = { mgt2: {} };
         if ( hit && loaded?.damage ) {
@@ -553,6 +665,7 @@ export class MissileSalvoData extends foundry.abstract.TypeDataModel {
                 // The Effect is the multiplier here and never an addition to the dice, which is the
                 // whole of folio 173's Impact paragraph.
                 effect: 0,
+                critEffect: outcome.effect,
                 strengthDM: 0,
                 scale: missile.system.scale ?? "spacecraft",
                 multiple,
@@ -561,6 +674,7 @@ export class MissileSalvoData extends foundry.abstract.TypeDataModel {
             };
         }
 
+        await this.parent.update({ system: { removed: this.count } });
         return Checks.post(outcome, {
             actor: this.shooterGroup?.system.ship ?? null,
             label: this.parent.name,
@@ -606,6 +720,10 @@ export class MGT2Combat extends Combat {
      */
     async addShip(actor, { band, relativeTo } = {}) {
         if ( (actor?.type !== "spacecraft") || (this.type !== SPACE) ) return null;
+        // A ship is its Actor here, so a second one from the same Actor shares its identity and hull.
+        if ( this.system.shipGroups.some(group => group.system.ship?.id === actor.id) ) {
+            ui.notifications.warn(game.i18n.format("MGT2.SpaceCombat.SharedShip", { name: actor.name }));
+        }
 
         const [group] = await this.createEmbeddedDocuments("CombatantGroup",
             [{ type: SHIP, name: actor.name, img: actor.img }]);
@@ -681,18 +799,86 @@ export class MGT2Combat extends Combat {
         return combatant ?? null;
     }
 
+    /** Spend the target's Thrust for an Evasive Action the attacker's prompt kept, through the GM if need be. */
+    static async evade(group) {
+        if ( group?.type !== SHIP ) return false;
+        if ( group.canUserModify(game.user, "update") ) return group.system.spendEvasion();
+        const gm = game.users.activeGM;
+        if ( !gm || !game.user.hasPermission("QUERY_USER") ) {
+            return void ui.notifications.warn(game.i18n.localize("MGT2.SpaceCombat.NoPermission"));
+        }
+        return gm.query(SHIP_EVADE_QUERY, { group: group.uuid });
+    }
+
     /** Every missile salvo still in the air. Named apart from the fleet chapter's own. */
     get missileSalvoes() {
         return this.combatants.filter(combatant => combatant.type === MISSILE_SALVO);
+    }
+
+    /** Core folio 165 rolls once per ship, on its group: Roll All rolls each ship not rolled yet. @inheritDoc */
+    async rollAll(options) {
+        if ( this.type !== SPACE ) return super.rollAll(options);
+        return this.#rollShips(() => true);
+    }
+
+    /** The ships no player owns. @inheritDoc */
+    async rollNPC(options) {
+        if ( this.type !== SPACE ) return super.rollNPC(options);
+        return this.#rollShips(group => !group.system.ship?.hasPlayerOwner);
+    }
+
+    async #rollShips(test) {
+        for ( const group of this.system.shipGroups ) {
+            if ( Number.isFinite(group.initiative) || !test(group) ) continue;
+            if ( !group.canUserModify(game.user, "update") && !group.system.ship?.isOwner ) continue;
+            await group.system.rollInitiative();
+        }
+        return this;
+    }
+
+    /** Reset clears the ships' Initiative too, and a Leadership Effect riding on it. @inheritDoc */
+    async resetAll(options) {
+        await super.resetAll(options);
+        if ( (this.type !== SPACE) || !this.canUserModify(game.user, "update") ) return this;
+        const empty = { effect: 0, round: null };
+        const updates = this.system.shipGroups.map(group => ({ _id: group.id, initiative: null,
+            system: { improve: empty, improved: empty } }));
+        if ( updates.length ) await this.updateEmbeddedDocuments("CombatantGroup", updates);
+        return this;
+    }
+
+    /** A ship's Initiative lives on its group, which core never re-sorts on, so the order follows it here. @inheritDoc */
+    _onUpdateDescendantDocuments(parent, collection, documents, changes, options, userId) {
+        super._onUpdateDescendantDocuments(parent, collection, documents, changes, options, userId);
+        if ( (collection !== "groups") || !changes.some(change => "initiative" in change) ) return;
+        this.setupTurns();
+        if ( this.isView ) ui.combat.render();
     }
 
     /** Take a ship out of the fight. @returns {Promise<Combat|null>} */
     async removeShip(group) {
         if ( (group?.type !== SHIP) || (group.parent !== this) ) return null;
         await this.system.clearGroup(group);
-        const ids = group.system.combatants.map(combatant => combatant.id);
+        // Its salvoes go with it: a flight aimed at or fired by a ship no longer here has no panel to be cleared from.
+        const salvoes = this.missileSalvoes.filter(salvo => [salvo.system.target, salvo.system.firedBy].includes(group.id));
+        const ids = [...group.system.combatants, ...salvoes].map(combatant => combatant.id);
         if ( ids.length ) await this.deleteEmbeddedDocuments("Combatant", ids);
         return group.delete();
+    }
+
+    /** Core p.73: the ambush DM+6 and DM-6 are "for the first round only". */
+    async #endAmbush() {
+        const updates = this.combatants.filter(c => (c.type === PERSON) && MGT2.Ambush[c.system.ambush])
+            .map(c => ({ _id: c.id, "system.ambush": "",
+                ...(Number.isFinite(c.initiative) ? { initiative: Math.round((c.initiative - MGT2.Ambush[c.system.ambush].dm) * 100) / 100 } : {}) }));
+        if ( updates.length ) await this.updateEmbeddedDocuments("Combatant", updates);
+    }
+
+    /** Core p.75: a Reaction's DM-1 falls on the next set of actions, which the turn just ended was. @inheritDoc */
+    async _onEndTurn(combatant, context) {
+        await super._onEndTurn(combatant, context);
+        if ( (combatant?.type !== PERSON) || (!combatant.system.reactions.length && !combatant.system.forgone) ) return;
+        await combatant.update({ system: { reactions: [], forgone: false } });
     }
 
     /**
@@ -704,9 +890,21 @@ export class MGT2Combat extends Combat {
      */
     async _onEndRound(context) {
         await super._onEndRound(context);
+        // Core runs this on the step from round 0 to round 1 too, when no round has been played.
+        if ( context?.round === 0 ) {
+            // Only a Leadership Effect typed before the start waits for round 1.
+            if ( this.type === SPACE ) for ( const group of this.system.shipGroups ) {
+                const improve = group.system.improveChanges(0);
+                if ( improve ) await group.update(improve);
+            }
+            return;
+        }
         // A second engine on the same document family ends its own round: HG folio 115's fleet
         // sub-type carries `endRound` on its Combat model, and `space` on each ship group.
-        if ( this.type !== SPACE ) return this.system?.endRound?.();
+        if ( this.type !== SPACE ) {
+            if ( context?.round === 1 ) await this.#endAmbush();
+            return this.system?.endRound?.();
+        }
         // Every reading is taken BEFORE any ship is written, and one pair changes band once: folio
         // 166 adds two closing ships' movement together, so both ledgers have to pay the same cost
         // against the band they are both still in.
@@ -719,6 +917,8 @@ export class MGT2Combat extends Combat {
                 await this.system.setBand(plan.group, plan.opponent, plan.band);
             }
             await plan.group.system.endRound(plan);
+            const improve = plan.group.system.improveChanges(context?.round ?? this.round);
+            if ( improve ) await plan.group.update(improve);
         }
         const updates = this.combatants.filter(combatant => combatant.type === CREW)
             .map(combatant => ({ _id: combatant.id, system: { spent: { action: false, reactions: [] } } }));

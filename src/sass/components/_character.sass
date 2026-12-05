@@ -712,6 +712,27 @@
 	display: flex
 	flex-direction: column
 
+// Core places an editor's text absolutely, so nothing in this panel gave the two editors a height:
+// the menu took all of it. Read, the text sizes the box; editing, a floor and a drag handle.
+.mgt2 .mgt2-npc-panel prose-mirror
+	min-height: 3rem
+	&.inactive .editor-content
+		position: static
+	&.active
+		min-height: 16rem
+		resize: vertical
+		overflow: hidden
+
+// Edit mode: a closed editor opens on a click anywhere in it (NpcActorSheet#_onRender).
+.mgt2[data-mode="edit"] .mgt2-npc-panel prose-mirror.inactive
+	cursor: text
+
+// The two shortcuts beside a creature's Armour and suggested size: small, never faded (the contrast floor).
+.mgt2 .statline .stat a.addarmour, .mgt2 .statline .stat a.applysize
+	margin-left: 0.3em
+	font-size: 0.8em
+	cursor: pointer
+
 // Fight or Flight: the two thresholds and the die that reads them, on one line.
 .mgt2 .reaction
 	display: flex

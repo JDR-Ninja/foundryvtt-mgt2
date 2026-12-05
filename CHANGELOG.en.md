@@ -4,6 +4,86 @@
 
 ---
 
+## [0.2.18]
+
+**Verified on Foundry VTT 14.371.**
+
+### Fixes
+
+* **Traits** picked from the list now arrive as real traits, with their parameters to fill in: a trait
+  chosen by its translated name (Petit, Armure…) or without its value was stored as plain text, which
+  set neither size nor armour.
+* **NPC and creature sheets**: the Biography and Notes editors are tall enough to write in, can be
+  stretched, and show their whole text when read.
+* **Creatures**: switching an NPC to Creature now unlinks its token, so each animal on the map has its
+  own Hits; the Attacks block's **+** makes a natural attack; a creature's own Poison or Disease rides
+  its natural attacks; a trait typed twice, or Small against Large, replaces the one already there and
+  says so; a poison's difficulty reads in your language, with its target.
+* **Creatures, typed by hand**: a poison or disease difficulty typed in your language (Difficile…)
+  now reaches the victim at that difficulty, where it fell back to Average; a whole Traits line pasted
+  from a statblock becomes one trait each; a trait typed without its optional values (Armour's
+  conditional score, a poison's Effect) still offers them to fill in; a new creature has Athletics 0
+  and Survival 0, and its natural attack rolls its Melee skill.
+* **Attacks on a targeted creature, robot or vehicle**: with one token targeted, the attack roll
+  counts its size: a creature's Small or Large and a robot's Size against ranged attacks, a
+  vehicle's size bonus against any attack.
+* **Flying creatures**: the Fly speed and the Flyer trait are now one value; choosing a band writes the
+  trait, and typing the trait moves the band.
+* **Small fixes**: the Attacks **+** names its new item *Attack*; Spanish and Portuguese intervals (*1D
+  horas*) are read; Aquatic and Mesmerise have French names; *Armor* is the Armour trait; a speciality
+  falls back to level 0; the creation cap ignores augments; the species panel lists your sex's modifiers
+  only.
+* **Stunned creatures** are no longer killed: stun damage incapacitates an animal at half its Hits
+  and never counts toward Unconscious or Dead.
+* **Weapon attacks** that name no characteristic now roll DEX at range, and the better of STR and
+  DEX in melee, where they rolled none.
+* **Traits**: text typed after a trait (`Poison (…), Camouflaged`, `Armour (+1), nests in reeds`) is
+  kept, as another trait or as a note, where it was dropped.
+* **Creatures**: a creature switched back to a person loses the Athletics 0 and Survival 0 it was
+  given, unless raised; a Chaser's reaction roll counts its group against the tokens you target, and
+  attacks when it outnumbers them.
+* **Traveller sheet**: a revive or knockout ends once its wound heals; a day's rest only wounds under
+  surgery; a failed Medic check gives no first aid, and Medic opens on EDU; a double-clicked dose is
+  taken once; deleting a bag from its row empties it; armour in a bag is not worn.
+* **Combat**: Ask for Initiative writes each answer to the tracker, ambush and Tactics included; an
+  ambush lasts one round and a Reaction's DM one turn; Parry uses the best Melee skill; a side keeps one
+  Tactics holder; a combatant marked defeated keeps its skull.
+* **Roll prompt**: opens on the chat's visibility; Enter rolls; a DM typed as a formula (1d6) shows as
+  typed; a private damage card stays private and applies once.
+* **Vehicles**: each vehicle token has its own facing; a Destructive weapon gets no TL armour; an ion
+  hit applies; critical hits are announced to the referee, at most one per tenth of Hull.
+* **Ships and vehicles**: an Effect 6+ hit that armour stops does no damage and no critical (the
+  one-point minimum is personal combat's); a ship's software counts only what its computer has started,
+  once anything is, and never a package above the hull's TL; a Hull critical deals its dice, armour
+  ignored, and the critical card names the location's effect.
+* **Space combat**: Roll All and Reset reach the ships; Initiative reads the pilot's best Pilot skill,
+  or DM−3; a Tactics Effect typed after the roll still counts; a crew member keeps their station when
+  the roster is reordered; a ship added twice is warned of.
+* **Fleet battles**: each weapon of a turret counts in its battery, and a squadron fires by its
+  strength; a squadron's Hull is the fighter's times the count, undivided; damage lands on the exact
+  fleet figure; a battery set to 0 does not fire, and the meson and AP options clear after a shot; the
+  superiority critical needs damage; a Hull critical prints the Severity × 1D % of the Hull to apply.
+* **Demo**: the turret laser is no longer Smart, so it fires direct instead of as a missile.
+
+### New
+
+* **Space combat**: a player rolls their own ship's Initiative and the tracker follows it; a gunner gets
+  the range band and target size DMs and cannot fire past reach; a salvo strikes once; a missile can crit
+  a ship over 2,000 tons; a wrecked ship no longer slows its fleet.
+* **Space combat, the gunner's roll**: the target's Evade applies, with Sensor Lock, a called shot and
+  the target's Evasive Action offered (a dodge spends its Thrust, through the referee for a player); a
+  salvo adds Launch Solution and the target's Evade; a disabled or destroyed weapon (a new state on each
+  mount) cannot fire; a missile is launched as a salvo; a mixed turret asks which weapon fires; a Power
+  shortfall is warned of. The captain's Leadership applies to the next round's Initiative only.
+* **Expert software**: an Expert package names its skill (the *Mimics skill* field). Loaded on a
+  computer with Intelligent Interface, or on a wafer jack, it gives DM+1 to a Traveller who holds the
+  skill; with Intellect, it lets one who lacks it roll it at the Bandwidth -1. Only INT and EDU checks
+  benefit, up to the package's maximum difficulty (Difficult for Expert/1, Very Difficult for Expert/2,
+  Formidable for Expert/3). A referee's request for a skill the Traveller lacks uses the package.
+* **Creature sheet shortcuts**: a blank NPC opens in edit mode; a button beside the suggested size
+  applies it; a pencil on Armour adds the Armour trait and puts the cursor in its score; the Hits input
+  reads *Max Hits*; a click anywhere in a closed Biography or Notes editor opens it.
+
 ## [0.2.17]
 
 **Verified on Foundry VTT 14.371.**

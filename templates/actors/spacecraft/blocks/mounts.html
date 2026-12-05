@@ -49,6 +49,13 @@
 						{{#if mount.hasMagazine}}<span class="ammo{{#unless mount.ammo}} empty{{/unless}}"><input class="f num" type="number" min="0" step="1" name="system.mounts.{{mount.index}}.ammo" value="{{mount.ammo}}" data-dtype="Number" aria-label="{{localize 'MGT2.Actor.spacecraft.Ammo'}}" />/ {{mount.ammoMax}}</span>{{/if}}
 					</span>
 					{{#unless mount.hasMagazine}}<input type="hidden" name="system.mounts.{{mount.index}}.ammo" value="{{mount.ammo}}" data-dtype="Number" />{{/unless}}
+					{{! Live in both modes: a Weapon critical lands in play (Core folio 170). }}
+					<select class="f mstate{{#if mount.state}} out{{/if}}" name="system.mounts.{{mount.index}}.state" aria-label="{{localize 'MGT2.SpaceCombat.MountState'}}">
+						<option value="">{{localize 'MGT2.SpaceCombat.MountWorking'}}</option>
+						{{#each ../choices.mountStates as |entry key|}}
+						<option value="{{key}}"{{#if (eq key mount.state)}} selected{{/if}}>{{localize entry.label}}</option>
+						{{/each}}
+					</select>
 					{{! Core p.183: a mount holds one, two or three weapons by type. Advisory. }}
 					{{#if mount.overCapacity}}<b class="noarm">{{mount.overCapacity}}</b>{{/if}}
 					<select class="f edit-only" name="system.mounts.{{mount.index}}.weapons" multiple size="2">

@@ -1,5 +1,5 @@
 import { Checks } from "../checks.js";
-import { SPACE } from "../combat.js";
+import { MGT2Combat, SPACE } from "../combat.js";
 import { MGT2 } from "../config.js";
 import { CreditSplit } from "../credit-split.js";
 import { fleetBatteries } from "../fleet-attack.js";
@@ -8,7 +8,7 @@ import { RollPromptHelper } from "../roll-prompt.js";
 import { Rules } from "../rules.js";
 import { SkipDebtsDialog } from "../skip-debts.js";
 import { buildContent } from "./character-prompts.js";
-import { CraftData } from "./craft-data.js";
+import { CraftData, postCriticalCard } from "./craft-data.js";
 import { TravellerActorSheet } from "./character-sheet.js";
 
 const PARTS_PATH = "systems/mgt2/templates/actors";
@@ -167,6 +167,7 @@ export class SpacecraftActorSheet extends TravellerActorSheet {
             bridges: MGT2.BridgeTypes,
             sensors: MGT2.SensorGrades,
             mountTypes: MGT2.ShipMounts,
+            mountStates: MGT2.ShipMountStates,
             bays: MGT2.CraftBays,
             service: MGT2.ShipService,
             screens: MGT2.ShipScreens,
@@ -522,7 +523,7 @@ export class SpacecraftActorSheet extends TravellerActorSheet {
                     ? `${group.damage} + ${linkedBonus}` : group.damage;
             }
             return {
-                index, type: mount.type, label: mount.label, popup: mount.popup,
+                index, type: mount.type, label: mount.label, popup: mount.popup, state: mount.state,
                 typeLabel: type.label,
                 // Names a weapon and resolves none: correct for the defensive counts, which read
                 // the class off the label, and silently zero for anything offensive.
@@ -1111,11 +1112,14 @@ export class SpacecraftActorSheet extends TravellerActorSheet {
             await this.actor.system.raiseHullSeverity(cell.hullSeverity);
         }
 
-        return ui.notifications.info(result.overflow
+        const headline = result.overflow
             ? game.i18n.format("MGT2.Actor.spacecraft.CriticalOverflow",
                 { location: label, damage: result.overflow.total })
             : game.i18n.format("MGT2.Actor.spacecraft.CriticalApplied",
-                { location: label, severity: result.severity }));
+                { location: label, severity: result.severity });
+        await postCriticalCard(this.actor, { headline, result,
+            effect: result.overflow ? null : SpacecraftActorSheet.#effectText(cell) });
+        return ui.notifications.info(headline);
     }
 
     /** Core p.171: cutting power to a system is an Engineer's action, and it is reversible. */
@@ -1243,7 +1247,8 @@ export class SpacecraftActorSheet extends TravellerActorSheet {
      * @param {Function} [options.extend]  `(scored) => ({flags, card})`, merged into the card posted
      */
     static async rollStationAction(ship, action,
-        { crew: actor = null, dutyTarget = "", extraModifiers = [], skill: picked = null, extend = null } = {}) {
+        { crew: actor = null, dutyTarget = "", extraModifiers = [], skill: picked = null, extend = null,
+          band = null, targetTons = 0, target = null } = {}) {
         if ((action.kind !== "special") && !actor) {
             return ui.notifications.warn(game.i18n.localize("MGT2.Actor.spacecraft.NoCrewSheet"));
         }
@@ -1278,12 +1283,58 @@ export class SpacecraftActorSheet extends TravellerActorSheet {
         if (action.dm) {
             shipModifiers.push({ key: "station", label: "MGT2.Actor.spacecraft.StationDM", dm: action.dm });
         }
-        // The mount's own accuracy grade, which stands in for a scope on a vehicle or ship weapon
-        // (VH2026 p.104).
-        const weapon = mount?.weapon ?? null;
-        if (weapon?.system.fireControl) {
-            shipModifiers.push({ key: "fireControl", label: "MGT2.Items.FireControl",
-                dm: weapon.system.fireControl });
+        // Core folio 170: a weapon a critical disabled or destroyed does not fire.
+        if (mount?.state) {
+            return ui.notifications.warn(game.i18n.format("MGT2.SpaceCombat.MountOut", { mount: mount.label
+                || game.i18n.localize(mount.typeLabel), state: game.i18n.localize(MGT2.ShipMountStates[mount.state].label) }));
+        }
+        // Core folio 172: a missile flies as a salvo; a mixed mount asks which direct-fire weapon fires.
+        const weapon = mount ? await SpacecraftActorSheet.#pickWeapon(mount) : null;
+        if (mount && !weapon) return;
+        if (MGT2Helper.isMissileWeapon(weapon)) {
+            return ui.notifications.warn(game.i18n.format("MGT2.SpaceCombat.LaunchInstead", { weapon: weapon.name }));
+        }
+        // Allocating Power is the referee's call, so a shortfall is said and not refused.
+        if (weapon && (system.power.surplus < 0)) {
+            ui.notifications.warn(game.i18n.format("MGT2.SpaceCombat.LowPower", { ship: ship.name }));
+        }
+        // Core folio 167: no attack past the weapon's own band; inside it, the band's DM and the target's size.
+        if (weapon && band) {
+            const bands = Object.keys(MGT2.ShipRangeBands);
+            const reach = weapon.system.range?.band;
+            if (bands.includes(reach) && (bands.indexOf(band) > bands.indexOf(reach))) {
+                return ui.notifications.warn(game.i18n.format("MGT2.SpaceCombat.OutOfReach", { weapon: weapon.name,
+                    band: game.i18n.localize(MGT2.ShipRangeBands[band].label) }));
+            }
+            const rangeDM = MGT2.ShipRangeBands[band].attackDM;
+            if (rangeDM) shipModifiers.push({ key: "rangeBand", label: MGT2.ShipRangeBands[band].label, dm: rangeDM });
+            const sizeDM = Math.min(6, Math.floor(targetTons / 1000));
+            if (sizeDM) shipModifiers.push({ key: "targetSize", label: "MGT2.SpaceCombat.TargetSize", dm: sizeDM });
+        }
+        const foe = weapon ? target : null;
+        if (foe) {
+            // Core: the target's Evade/X answers every attack on it with DM−X.
+            const evade = foe.system.ship?.system.softwareRating?.("evade") ?? 0;
+            if (evade) shipModifiers.push({ key: "evade", label: "MGT2.ShipSoftware.evade", dm: -evade });
+            // Folio 172's Sensor Lock and folio 169's called shot are declared, so they start unticked.
+            shipModifiers.push({ key: "sensorLock", label: "MGT2.SpaceCombat.SensorLock", dm: 2, waived: true });
+            const bands = Object.keys(MGT2.ShipRangeBands);
+            if (band && (bands.indexOf(band) <= bands.indexOf("short"))) {
+                shipModifiers.push({ key: "calledShot", label: "MGT2.AttackModifiers.calledShot", dm: -2, waived: true });
+            }
+            // Folio 171: one unspent Thrust dodges one attack, at DM−Pilot.
+            const pilot = Math.max(0, foe.system.pilotSkill ?? 0);
+            if ((foe.system.held > 0) && pilot) {
+                shipModifiers.push({ key: "evasive", label: "MGT2.SpaceCombat.EvasiveAction", dm: -pilot, waived: true });
+            }
+        }
+        // Core folio 161: Fire Control/X adds X to a gunner's attack; HG p.73's Advanced one does not stack, nor the weapon's own.
+        const software = weapon ? Math.max(system.softwareRating?.("fireControl") ?? 0,
+            system.softwareRating?.("advancedFireControl") ?? 0) : 0;
+        const fireControl = Math.max(software, weapon?.system.fireControl ?? 0);
+        if (fireControl) {
+            shipModifiers.push({ key: "fireControl", dm: fireControl,
+                label: (fireControl > (weapon?.system.fireControl ?? 0)) ? "MGT2.ShipSoftware.fireControl" : "MGT2.Items.FireControl" });
         }
         // A Sensors critical is already folded into `sensors.dm`.
         if (SpacecraftActorSheet.#shipCheck(action.skill, "sensors") && system.sensors.dm) {
@@ -1324,6 +1375,7 @@ export class SpacecraftActorSheet extends TravellerActorSheet {
 
         const userRollData = await RollPromptHelper.roll(rollOptions);
         if (!userRollData) return; // dialog dismissed
+        if (foe && (userRollData["check-evasive"] === true)) await MGT2Combat.evade(foe);
 
         const { formula, modifiers, chainSources } =
             RollPromptHelper.terms(userRollData, actor, shipModifiers);
@@ -1347,8 +1399,7 @@ export class SpacecraftActorSheet extends TravellerActorSheet {
         const hitEffect = MGT2Helper.attackEffect(scored.effect, weapon?.system.traits);
         if (weapon?.system.damage && (hitEffect !== null)) {
             flags.mgt2.damage = {
-                formula: mount.linkedBonus
-                    ? `${weapon.system.damage} + ${mount.linkedBonus}` : weapon.system.damage,
+                formula: SpacecraftActorSheet.#linkedFormula(mount, weapon),
                 rollObjectName: weapon.name,
                 rollTypeName: game.i18n.localize(mount.typeLabel),
                 effect: hitEffect,
@@ -1546,6 +1597,30 @@ export class SpacecraftActorSheet extends TravellerActorSheet {
             : rows.rows.find(entry => named(entry) === wanted.toLowerCase());
         if (!row?.weapons.length) return null;
         return { ...row, weapon: row.weapons[0] };
+    }
+
+    /** The weapon a gunner fires: the mount's one direct-fire weapon, or the one picked from several. */
+    static async #pickWeapon(mount) {
+        const direct = mount.weapons.filter(weapon => !MGT2Helper.isMissileWeapon(weapon));
+        const names = [...new Set(direct.map(weapon => weapon.name))];
+        if (names.length <= 1) return direct[0] ?? mount.weapons[0] ?? null;
+        const escape = foundry.utils.escapeHTML;
+        const options = names.map(name => `<option value="${escape(name)}">${escape(name)}</option>`).join("");
+        const picked = await foundry.applications.api.DialogV2.prompt({
+            classes: ["mgt2"],
+            window: { title: game.i18n.localize("MGT2.SpaceCombat.PickWeapon") },
+            content: `<select name="weapon" aria-label="${escape(game.i18n.localize("MGT2.SpaceCombat.PickWeapon"))}">${options}</select>`,
+            ok: { callback: (event, button) => button.form.elements.weapon.value },
+            rejectClose: false
+        });
+        return picked ? direct.find(weapon => weapon.name === picked) : null;
+    }
+
+    /** Core p.168: each extra weapon of the same type in the mount adds +1 per damage die. */
+    static #linkedFormula(mount, weapon) {
+        const linked = mount.weapons.filter(entry => entry.name === weapon.name).length;
+        const bonus = (linked - 1) * SpacecraftActorSheet.#damageDice(weapon.system.damage);
+        return bonus ? `${weapon.system.damage} + ${bonus}` : weapon.system.damage;
     }
 
     /** How many dice a damage expression rolls, for Core p.168's +1 per die per linked weapon. */

@@ -302,6 +302,11 @@ export class VehicleData extends CraftData {
         return Math.min(6, 1 + Math.floor(this.shipping / 10));
     }
 
+    /** Core p.140: "Attack rolls against vehicles gain" the size bonus, ranged or not. */
+    targetAttackDM() {
+        return this.toHitBonus;
+    }
+
     /** Whether the Vehicle Handbook 2026 procedures are the ones in force. */
     get runs2026() {
         return Rules.get("vehicleCombat") === VH2026_COMBAT;
@@ -814,6 +819,8 @@ export class VehicleData extends CraftData {
             return (this.constructor.severityFor(effect) > 0) ? 0 : this.armour.vsLight;
         }
         if (stun === true) return this.armour.vsLight;
+        // Core folio 78: a Destructive weapon's dice are multiplied by ten, so 3DD is no "less than Damage 4D".
+        if (destructive) return 0;
         const dice = MGT2Helper.damageDice(formula);
         return ((dice > 0) && (dice < LIGHT_WEAPON_DICE)) ? this.armour.vsLight : 0;
     }

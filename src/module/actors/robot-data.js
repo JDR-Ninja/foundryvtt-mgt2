@@ -425,6 +425,11 @@ export class RobotData extends ActorBaseData {
         return this.sizeRow.attackDM;
     }
 
+    /** What a ranged attack on this robot gains from its Size. */
+    targetAttackDM(ranged) {
+        return ranged ? (this.attackDM ?? 0) : 0;
+    }
+
     /** RH p.14: a Slot is about 3 kg, and a spacecraft ton is 4 Spaces or 256 Slots. */
     get spaces() {
         return this.sizeRow.spaces;
@@ -712,6 +717,7 @@ export class RobotData extends ActorBaseData {
 
     /** Setting the flag reveals the six in the same update. @inheritDoc */
     async _preUpdate(changes, options, user) {
+        if ( (await super._preUpdate(changes, options, user)) === false ) return false;
         const enabled = changes.system?.traveller?.enabled;
         if ((enabled === undefined) || (enabled === this.traveller.enabled)) return;
         changes.system = foundry.utils.mergeObject(this.travellerSource(enabled), changes.system);

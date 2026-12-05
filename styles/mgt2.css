@@ -5443,6 +5443,28 @@ li.chat-message {
   flex-direction: column;
 }
 
+.mgt2 .mgt2-npc-panel prose-mirror {
+  min-height: 3rem;
+}
+.mgt2 .mgt2-npc-panel prose-mirror.inactive .editor-content {
+  position: static;
+}
+.mgt2 .mgt2-npc-panel prose-mirror.active {
+  min-height: 16rem;
+  resize: vertical;
+  overflow: hidden;
+}
+
+.mgt2[data-mode=edit] .mgt2-npc-panel prose-mirror.inactive {
+  cursor: text;
+}
+
+.mgt2 .statline .stat a.addarmour, .mgt2 .statline .stat a.applysize {
+  margin-left: 0.3em;
+  font-size: 0.8em;
+  cursor: pointer;
+}
+
 .mgt2 .reaction {
   display: flex;
   flex-wrap: wrap;

@@ -259,6 +259,11 @@
 		{{else if bandwidth.rated}}<span class="bar"><i style="width: {{bandwidth.fill}}%"></i></span>{{/if}}
 	</div>
 	{{/if}}
+	{{#if system.software.skill}}
+	<div class="gauge play-only" data-tooltip="{{localize 'MGT2.Items.SoftwareSkillHint'}}">
+		<span class="lbl">{{localize 'MGT2.Items.SoftwareSkill'}}</span><b>{{system.software.skill}}</b>
+	</div>
+	{{/if}}
 
 	{{#if (or component.pills.critical component.pills.hardened)}}
 	<div class="pills play-only">
@@ -691,6 +696,10 @@
 		<label data-tooltip="{{localize 'MGT2.Items.RunAtHint'}}">
 			<span class="lbl">{{localize 'MGT2.Items.RunAt'}}</span>
 			{{formInput systemFields.software.fields.runAt name="system.software.runAt" value=source.software.runAt classes="f num" placeholder=system.software.bandwidth}}
+		</label>
+		<label data-tooltip="{{localize 'MGT2.Items.SoftwareSkillHint'}}">
+			<span class="lbl">{{localize 'MGT2.Items.SoftwareSkill'}}</span>
+			{{formInput systemFields.software.fields.skill name="system.software.skill" value=system.software.skill classes="f"}}
 		</label>
 		{{/if}}
 

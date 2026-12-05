@@ -3,7 +3,7 @@ import { Collision } from "../collision.js";
 import { MGT2 } from "../config.js";
 import { MGT2Helper } from "../helper.js";
 import { RollPromptHelper } from "../roll-prompt.js";
-import { CraftData } from "./craft-data.js";
+import { CraftData, postCriticalCard } from "./craft-data.js";
 import { TravellerActorSheet } from "./character-sheet.js";
 
 const PARTS_PATH = "systems/mgt2/templates/actors";
@@ -458,11 +458,14 @@ export class VehicleActorSheet extends TravellerActorSheet {
             await this.actor.system.raiseHullSeverity(cell.hullSeverity);
         }
 
-        return ui.notifications.info(result.overflow
+        const headline = result.overflow
             ? game.i18n.format("MGT2.Actor.vehicle.CriticalOverflow",
                 { location: label, damage: result.overflow.total })
             : game.i18n.format("MGT2.Actor.vehicle.CriticalApplied",
-                { location: label, severity: result.severity }));
+                { location: label, severity: result.severity });
+        await postCriticalCard(this.actor, { headline, result,
+            effect: result.overflow ? null : VehicleActorSheet.#effectText(cell) });
+        return ui.notifications.info(headline);
     }
 
     /** @this {VehicleActorSheet} */

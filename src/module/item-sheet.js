@@ -10,8 +10,8 @@ import { RollPromptHelper } from "./roll-prompt.js";
 import { Rules } from "./rules.js";
 import { GuideButtonMixin } from "./guide.js";
 import { SheetModeMixin } from "./sheet-mode.js";
-import { CUSTOM_KEY, appendTraitText, bindTraitInput, formatTrait, prepareTraitBlock, refreshTraitNumbers, traitLabel }
-  from "./traits.js";
+import { CUSTOM_KEY, appendTraitText, bindTraitInput, formatTrait, notifyReplaced, prepareTraitBlock, refreshTraitNumbers,
+  traitLabel } from "./traits.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -1767,8 +1767,12 @@ export class TravellerItemSheet extends GuideButtonMixin(SheetModeMixin(Handleba
 
   async #addTrait(property, text) {
     await this.submit();
-    const entries = appendTraitText(foundry.utils.getProperty(this.item.system, property), text, this.#traitFamily(property));
-    if (entries) await this.item.update({ [`system.${property}`]: entries });
+    const replaced = [];
+    const entries = appendTraitText(foundry.utils.getProperty(this.item.system, property), text,
+      this.#traitFamily(property), replaced);
+    if (!entries) return;
+    await this.item.update({ [`system.${property}`]: entries });
+    notifyReplaced(replaced, entries);
   }
 
   /**

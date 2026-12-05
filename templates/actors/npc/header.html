@@ -139,7 +139,7 @@
 			<dd><a class="open" data-action="openDamage" data-tooltip="{{localize 'MGT2.Actor.Damage'}} · {{localize 'MGT2.Actor.Heal'}}">{{system.characteristics.hits.value}}<span class="of">/{{system.characteristics.hits.max}}</span></a></dd>
 		</div>
 		<div class="stat edit-only">
-			<dt>{{localize 'MGT2.DamageTracks.hits'}}</dt>
+			<dt>{{localize 'MGT2.Actor.npc.HitsMax'}}</dt>
 			<dd>{{formInput systemFields.characteristics.fields.hits.fields.base name="system.characteristics.hits.base" value=system.characteristics.hits.base classes="f num"}}</dd>
 		</div>
 		<div class="stat"><dt>{{localize 'MGT2.Actor.npc.Speed'}}</dt><dd>{{system.speed.ground}}<i>m</i></dd></div>
@@ -173,7 +173,8 @@
 			</dd>
 		</div>
 		<div class="stat{{#unless system.inventory.armor}} none{{/unless}}" data-derived="system.inventory.armor"{{#if protectionVs}} data-tooltip="{{protectionVs}}"{{/if}}>
-			<dt>{{localize 'MGT2.Actor.Armor'}}</dt>
+			{{! A creature's Protection is its Armour trait (Core p.85), so edit mode points at it. }}
+			<dt>{{localize 'MGT2.Actor.Armor'}}{{#if isCreature}}<a class="addarmour edit-only" data-action="addArmour" data-tooltip="{{localize 'MGT2.Actor.npc.ArmourEdit'}}"><i class="fa-solid fa-pen"></i></a>{{/if}}</dt>
 			<dd>{{system.inventory.armor}}</dd>
 		</div>
 		{{#if (rule 'radiation')}}

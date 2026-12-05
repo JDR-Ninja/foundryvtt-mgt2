@@ -4,6 +4,96 @@
 
 ---
 
+## [0.2.18]
+
+**Vérifié sur Foundry VTT 14.371.**
+
+### Corrections
+
+* **Traits** : un trait choisi dans la liste devient un vrai trait, avec ses paramètres à remplir.
+  Choisi par son nom traduit (Petit, Armure…) ou sans sa valeur, il était enregistré comme simple texte
+  et ne donnait ni taille ni armure.
+* **Fiches de PNJ et de créature** : les éditeurs Biographie et Notes sont assez hauts pour écrire,
+  s'agrandissent à la souris et montrent tout leur texte en lecture.
+* **Créatures** : passer un PNJ en Créature délie désormais son jeton, si bien que chaque animal sur
+  la carte a ses propres points de vie ; le **+** du bloc Attaques crée une attaque naturelle ; le Poison
+  ou la Maladie propre à la créature accompagne ses attaques naturelles ; un trait saisi deux fois, ou
+  Petit contre Grand, remplace celui qui était là et le signale ; la difficulté d'un poison s'affiche dans
+  votre langue, avec son seuil.
+* **Créatures saisies à la main** : la difficulté d'un poison ou d'une maladie tapée dans votre langue
+  (Difficile…) atteint désormais la victime à cette difficulté, au lieu de Moyenne ; une ligne de Traits
+  entière collée depuis un profil donne un trait chacun ; un trait saisi sans ses valeurs facultatives
+  (le score conditionnel d'Armure, l'Effet d'un poison) les propose quand même à remplir ; une nouvelle
+  créature a Athlétisme 0 et Survie 0, et son attaque naturelle utilise sa compétence Mêlée.
+* **Attaques contre une créature, un robot ou un véhicule ciblé** : avec un seul jeton ciblé, le jet
+  d'attaque tient compte de sa taille : Petit ou Grand d'une créature et Taille d'un robot contre les
+  attaques à distance, bonus de taille d'un véhicule contre toute attaque.
+* **Créatures volantes** : la vitesse En vol et le trait Volant ne font plus qu'un ; choisir un palier
+  écrit le trait, et saisir le trait change le palier.
+* **Petites corrections** : le **+** du bloc Attaques nomme le nouvel objet *Attaque* ; les intervalles
+  en espagnol et en portugais (*1D horas*) sont lus ; Aquatique et Hypnose ont leur nom en français;
+  *Armor* est le trait Armure ; une spécialité retombe au niveau 0 ; le plafond de création ignore les
+  augmentations ; le panneau d'espèce ne liste que les modificateurs de votre sexe.
+* **Créatures étourdies** : elles ne meurent plus. Les dégâts d'étourdissement neutralisent un
+  animal à la moitié de ses Points de vie et ne comptent jamais pour Inconscient ou Mort.
+* **Attaques à l'arme** : une arme qui ne nomme aucune caractéristique jette désormais DEX à distance,
+  et la meilleure de FOR et DEX au contact, là où elle n'en jetait aucune.
+* **Traits** : le texte saisi après un trait (`Poison (…), Camouflé`, `Armure (+1), niche dans les
+  roseaux`) est conservé, comme autre trait ou comme note, au lieu d'être perdu.
+* **Créatures** : une créature repassée en personne perd l'Athlétisme 0 et la Survie 0 qu'elle avait
+  reçus, sauf s'ils ont été augmentés ; le jet de réaction d'un Traqueur compte son groupe face aux
+  jetons ciblés, et attaque s'il est plus nombreux.
+* **Fiche de Voyageur** : une réanimation ou un K.-O. prend fin une fois sa blessure soignée ; une journée
+  de repos ne blesse qu'en cas de chirurgie ; un test de Médecine raté ne donne aucun premier soin, et
+  Médecine s'ouvre sur ÉDU ; une dose cliquée deux fois n'est prise qu'une fois ; supprimer un sac depuis
+  sa ligne le vide ; une armure rangée dans un sac n'est pas portée.
+* **Combat** : Demander l'Initiative inscrit chaque réponse dans le suivi, embuscade et Tactique
+  comprises ; une embuscade dure un round et le MD d'une Réaction un tour ; la Parade utilise la
+  meilleure compétence de Mêlée ; un camp garde un seul détenteur de Tactique ; un combattant marqué
+  vaincu garde son crâne.
+* **Fenêtre de jet** : s'ouvre sur la visibilité du chat ; Entrée lance ; un MD tapé comme une formule
+  (1d6) s'affiche tel quel ; une carte de dégâts privée reste privée et ne s'applique qu'une fois.
+* **Véhicules** : chaque jeton de véhicule a sa propre face ; une arme Destructrice ne reçoit pas le
+  blindage de NT ; une touche ionique s'applique ; les coups critiques sont annoncés à l'arbitre, au plus
+  un par dixième de Coque.
+* **Vaisseaux et véhicules** : une touche d'Effet 6+ arrêtée par le blindage ne fait ni dégâts ni
+  critique (le point minimum est propre au combat personnel) ; les logiciels d'un vaisseau ne comptent
+  que ce que son ordinateur a lancé, dès qu'il a lancé quelque chose, et jamais un programme au-dessus
+  du NT de la coque ; un critique de Coque inflige ses dés, blindage ignoré, et sa carte nomme l'effet.
+* **Combat spatial** : Tout lancer et Réinitialiser atteignent les vaisseaux ; l'Initiative lit la
+  meilleure compétence Pilotage du pilote, ou MD−3 ; un Effet de Tactique saisi après le jet compte
+  encore ; un membre d'équipage garde son poste quand l'équipage est réordonné ; un vaisseau ajouté deux
+  fois est signalé.
+* **Batailles de flottes** : chaque arme d'une tourelle compte dans sa batterie, et une escadrille tire
+  selon son effectif ; la Coque d'une escadrille est celle du chasseur multipliée par leur nombre, sans
+  division ; les dégâts tombent sur le chiffre de flotte exact ; une batterie réglée à 0 ne tire pas, et
+  les options méson et PB se décochent après un tir ; le critique de supériorité exige des dégâts ; un
+  critique de Coque affiche les Gravité × 1D % de la Coque à appliquer.
+* **Démo** : le laser en tourelle n'est plus Intelligent, il tire donc en direct et non comme un missile.
+
+### Nouveautés
+
+* **Combat spatial** : un joueur lance l'Initiative de son vaisseau et le suivi la suit ; un artilleur
+  reçoit les MD de bande de portée et de taille de la cible et ne tire pas hors de portée ; une salve ne
+  frappe qu'une fois ; un missile peut infliger un critique à un vaisseau de plus de 2 000 tonnes ; une
+  épave ne ralentit plus sa flotte.
+* **Combat spatial, le jet de l'artilleur** : l'Évasion de la cible s'applique, avec le verrouillage
+  des capteurs, le tir ciblé et la manœuvre d'évitement de la cible proposés (une esquive dépense sa
+  Poussée, par l'arbitre pour un joueur) ; une salve ajoute Solution de lancement et l'Évasion de la
+  cible ; une arme désactivée ou détruite (un nouvel état sur chaque affût) ne tire pas ; un missile
+  part en salve ; une tourelle mixte demande quelle arme tire ; un manque d'Énergie est signalé. Le
+  Leadership du capitaine s'applique à l'Initiative du round suivant seulement.
+* **Logiciels Expert** : un logiciel Expert nomme sa compétence (champ *Compétence imitée*). Chargé
+  sur un ordinateur avec une Interface intelligente, ou sur une prise neurale, il donne MD+1 à qui possède
+  la compétence ; avec un Intellect, il permet à qui ne l'a pas de la jeter à la Bande passante -1. Seuls
+  les tests d'INT et d'ÉDU en profitent, jusqu'à la difficulté maximale du logiciel (Difficile pour
+  Expert/1, Très difficile pour Expert/2, Formidable pour Expert/3). Une demande du meneur sur une
+  compétence que le Voyageur n'a pas utilise le logiciel.
+* **Raccourcis de la fiche de créature** : un PNJ vierge s'ouvre en mode édition ; un bouton à côté de
+  la taille suggérée l'applique ; un crayon sur Armure ajoute le trait Armure et place le curseur dans
+  sa valeur ; le champ des points de vie s'intitule *Points de vie max* ; un clic n'importe où dans un
+  éditeur Biographie ou Notes fermé l'ouvre.
+
 ## [0.2.17]
 
 **Vérifié sur Foundry VTT 14.371.**

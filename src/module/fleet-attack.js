@@ -26,9 +26,8 @@ const NO_FLEET_RANGE_DM = Object.freeze(["distant"]);
 const CRITICAL_IMMUNITY = Object.freeze([
     { overTons: 100000, mounts: ["largeBay", "spinal"] },
     { overTons: 10000, mounts: ["mediumBay", "largeBay", "spinal"] },
-    // "Ships larger than 2,000 tons ignore critical hits from turrets and barbettes" — stated as
-    // what is ignored rather than as what lands, so this row is its complement.
-    { overTons: 2000, mounts: ["smallBay", "mediumBay", "largeBay", "spinal", "fixed"] }
+    // "Ships larger than 2,000 tons ignore critical hits from turrets and barbettes": a missile still lands.
+    { overTons: 2000, ignores: ["singleTurret", "doubleTurret", "tripleTurret", "barbette"] }
 ]);
 
 /** Folio 119: the extra critical an offensively superior ship scores. */
@@ -101,10 +100,15 @@ export function fleetWeaponRow(actor, mountIndex, weaponId = "") {
     };
 }
 
-/** Every mount's row, ortillery struck out — folio 111's exclusion, as a filter over `traits.js`. */
+/**
+ * One row per weapon, ortillery struck out — folio 111's exclusion, as a filter over `traits.js`. Folio
+ * 111 counts each weapon of a turret: 100 triple beam-laser turrets are 300 beam lasers.
+ */
 export function fleetWeaponRows(actor) {
-    return (actor?.system.mounts ?? []).map((mount, index) => fleetWeaponRow(actor, index))
-        .filter(row => row && !row.ortillery);
+    return (actor?.system.mounts ?? []).flatMap((mount, index) => {
+        const ids = mount.weapons.filter(id => actor.items.get(id));
+        return ids.length ? ids.map(id => fleetWeaponRow(actor, index, id)) : [fleetWeaponRow(actor, index)];
+    }).filter(row => row && !row.ortillery);
 }
 
 /**
@@ -115,7 +119,7 @@ export function fleetWeaponRows(actor) {
 export function fleetBatteries(actor) {
     const groups = new Map();
     for ( const row of fleetWeaponRows(actor) ) {
-        const key = [row.mount, row.id, row.name, row.damage, row.band].join("|");
+        const key = [row.mount, row.name, row.damage, row.band].join("|");
         const battery = groups.get(key);
         if ( battery ) {
             battery.count++;
@@ -394,7 +398,10 @@ export class FleetAttack {
         // `raw`, because folio 118 already subtracted Armour in fleet space: letting the ordinary
         // damage path reduce it a second time would apply the undivided Protection to a divided
         // pool.
-        const result = await actor.system.applyDamage(Math.round(damage * FLEET_DIVISOR), { raw: true });
+        // The sheet reads the pool back as ceil(hull damage / 3.5), so the write lands it exactly on the new figure.
+        const real = actor.system.characteristics.hull.damage ?? 0;
+        const delta = Math.max(0, Math.floor((Math.ceil(real / FLEET_DIVISOR) + damage) * FLEET_DIVISOR) - real);
+        const result = await actor.system.applyDamage(delta, { raw: true });
         return { damage, crossings: result?.crossings ?? 0, wound: result?.wound ?? 0 };
     }
 
@@ -403,20 +410,23 @@ export class FleetAttack {
      * attacker is offensively superior, less whatever the target's tonnage ignores.
      * @param {number} options.crossings   What `apply` answered
      * @param {object} options.weapon      A `fleetWeaponRow` — the mount decides what a big hull feels
+     * @param {number} [options.dealt]     What reached the hull; nothing scores no extra critical
      * @param {boolean} [options.roll]     Roll the locations and store them; off reports only
      */
-    static async criticals({ attacker, target, crossings = 0, weapon, roll = true }) {
+    static async criticals({ attacker, target, crossings = 0, weapon, dealt = 1, roll = true }) {
         // Folio 119: "add the Offensive DM to the Crew Skill score of the attacking ship and
         // subtract the Defensive DM of the target ship.
         const superiority = (attacker?.system.offensive?.standard ?? 0)
             + (attacker?.system.crewSkill ?? 0)
             - (target?.system.defensiveAgainst?.(attacker?.system.fleetGroup) ?? 0);
-        const extra = (superiority >= SUPERIORITY) ? 1 : 0;
+        // Silent on a hit the screens absorb whole; read as Core folio 168 reads, it scores none.
+        const extra = ((superiority >= SUPERIORITY) && (dealt > 0)) ? 1 : 0;
         const wanted = Math.max(0, crossings) + extra;
 
         const tons = this.tonnage(target);
         const immunity = CRITICAL_IMMUNITY.find(step => tons > step.overTons);
-        const felt = !immunity || immunity.mounts.includes(weapon?.mount);
+        const mount = weapon?.mount ?? "";
+        const felt = !immunity || (immunity.ignores ? !immunity.ignores.includes(mount) : immunity.mounts.includes(mount));
         const count = felt ? wanted : 0;
 
         const hits = [];
@@ -427,19 +437,21 @@ export class FleetAttack {
         return { superiority, extra, wanted, count, nullified: wanted - count, tons, hits };
     }
 
-    /** One critical. */
+    /** One critical; folio 120's Hull row reads Severity × 1D % of the adjusted pool, printed for the referee to apply. */
     static async #critical(actor) {
         const roll = await foundry.dice.Roll.create("2d6").evaluate();
         const location = Object.entries(MGT2.ShipCriticals).find(([, entry]) =>
             (roll.total >= entry.roll[0]) && (roll.total <= entry.roll[1]))?.[0] ?? "hull";
-        const applied = await actor.system.applyCritical(location, 1);
+        const applied = await actor.system.applyCritical(location, 1, { cellDamage: false });
         const severity = applied?.severity ?? 1;
-        return {
-            roll: roll.total, location, severity,
-            label: MGT2.ShipCriticals[location].label,
-            hullPercent: (location === "hull")
-                ? { formula: `${severity}d6`, of: actor.system.fleet?.hull ?? 0 } : null
-        };
+        let hullPercent = null;
+        if ( (location === "hull") && !applied?.overflow ) {
+            const of = actor.system.fleet?.hull ?? 0;
+            const percent = (await foundry.dice.Roll.create(`${severity}d6`).evaluate()).total;
+            const points = Math.ceil(of * percent / 100);
+            hullPercent = { percent, of, points };
+        }
+        return { roll: roll.total, location, severity, label: MGT2.ShipCriticals[location].label, hullPercent };
     }
 
     static #lines(target, factor, damage, options) {

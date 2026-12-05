@@ -85,6 +85,8 @@ export class Docket extends GuideButtonMixin(MGT2Screen(HandlebarsApplicationMix
         for ( const key of Object.keys(docket.#demand) ) {
             if ( seed[key] !== undefined ) docket.#demand[key] = foundry.utils.deepClone(seed[key]);
         }
+        // Only the tracker's own door asks for Initiative; any other door posts a plain check.
+        docket.#demand.combat = seed.combat ?? null;
         // A recent request fired from the chat control's context menu goes at the current roster
         // with no window at all, which is why the RECENT rail and its footer button were cut.
         if ( seed.fire ) return Docket.#onPost.call(docket);
@@ -117,7 +119,7 @@ export class Docket extends GuideButtonMixin(MGT2Screen(HandlebarsApplicationMix
     #demand = {
         skillMode: "named", skill: "", flavor: "", chars: [], difficulty: "",
         stance: "none", timeframe: "Normal", dm: { label: "", value: 0 },
-        tally: "solo", showTarget: true, sideRoll: false, ambush: "none"
+        tally: "solo", showTarget: true, sideRoll: false, ambush: "none", combat: null
     };
 
     /** SEND, which is about the posting rather than about the demand. */
@@ -1035,6 +1037,7 @@ export class Docket extends GuideButtonMixin(MGT2Screen(HandlebarsApplicationMix
                 showTarget: demand.showTarget,
                 sideRoll: demand.sideRoll,
                 ambush: demand.ambush,
+                combat: demand.combat,
                 state: "open",
                 lines
             }, {

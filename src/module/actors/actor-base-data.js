@@ -74,6 +74,9 @@ export class ActorBaseData extends foundry.abstract.TypeDataModel {
     /** The chain a new actor of this sub-type starts with. */
     static DEFAULT_DAMAGE_ORDER = [];
 
+    /** Core p.77: whether an Effect 6+ attack always inflicts at least one point. */
+    static EFFECT_FLOOR = true;
+
     /** Which characteristic a new actor rolls Initiative off; blank hands it to `initiative.flat`. */
     static DEFAULT_INITIATIVE = "";
 
@@ -513,8 +516,8 @@ export class ActorBaseData extends foundry.abstract.TypeDataModel {
         }
         this.life = life;
 
-        // Nothing may report more stun than there is wound, so a heal that emptied the pool healed it.
-        this.stun = Math.min(this.stun, life.damage);
+        // Stun drains one link only, so a heal that emptied that link healed the stun with it.
+        this.stun = Math.min(this.stun, this.characteristics[this.stunLink]?.damage ?? 0);
         // Companion p.94: a Gigantic creature is treated as Spacecraft scale for dealing and taking
         // damage — which is what makes a Traveller shooting a starship divide by ten with no
         // branch.
@@ -648,6 +651,7 @@ export class ActorBaseData extends foundry.abstract.TypeDataModel {
             ...this.stateCheckModifiers(),
             ...this.armorSkillModifiers(),
             ...this.gearModifiers(),
+            ...this.expertModifiers(),
             ...this.speciesTraitModifiers(),
             ...this.skillAccumulatorModifiers(),
             ...this.scopedEffectModifiers(),
@@ -743,6 +747,15 @@ export class ActorBaseData extends foundry.abstract.TypeDataModel {
             sources.push(source);
         }
         return sources;
+    }
+
+    /** CSC folio 70: an Expert package gives a holder of its skill DM+1, on INT and EDU checks up to its ceiling. */
+    expertModifiers() {
+        const held = this.parent.items.filter(item => (item.type === "talent") && (item.system.subType === "skill"));
+        return (this.expertSkills ?? []).filter(entry => entry.held).map(entry => ({ key: `expert-${entry.slug}`,
+            label: "MGT2.RollPrompt.ExpertDM", params: { program: entry.program, skill: entry.skill },
+            dm: MGT2.ExpertSoftware.dm, skills: ActorBaseData.#rowSkills(held, [entry.skill]), skillSlugs: [entry.slug],
+            characteristics: entry.characteristics, ceiling: entry.ceiling, hint: "MGT2.RollPrompt.ExpertHint" }));
     }
 
     /** Core p.53-54: a species row's DM, ticked on the skills it names and only offered under a condition. */
@@ -1005,7 +1018,8 @@ export class ActorBaseData extends foundry.abstract.TypeDataModel {
         if (wound > 0) wound *= multiple;
 
         // Core p.77: an attack with Effect 6+ always inflicts at least one point.
-        return Math.max((options.effect ?? 0) >= 6 ? 1 : 0, wound);
+        const floor = this.constructor.EFFECT_FLOOR && ((options.effect ?? 0) >= 6) ? 1 : 0;
+        return Math.max(floor, wound);
     }
 
     /** What `applyDamage` would make of an attack, written nowhere: `{kind, value, rounds}`. */
@@ -1066,6 +1080,15 @@ export class ActorBaseData extends foundry.abstract.TypeDataModel {
             await this.parent.update({ "system.characteristics.psionic.damage": psi.damage - recovered });
         }
         return { recovered, left: psi.value + recovered };
+    }
+
+    /** Stun is part of its link's damage, so a write that lowers that damage lowers the stored stun with it. */
+    async _preUpdate(changes, options, user) {
+        if ( (await super._preUpdate(changes, options, user)) === false ) return false;
+        const damage = foundry.utils.getProperty(changes, `system.characteristics.${this.stunLink}.damage`);
+        if ( !Number.isFinite(damage) ) return;
+        const stun = foundry.utils.getProperty(changes, "system.stun") ?? this.parent._source.system.stun ?? 0;
+        if ( stun > damage ) foundry.utils.setProperty(changes, "system.stun", Math.max(0, damage));
     }
 
     /** Core p.79: an hour of rest heals exactly the stun sub-track and zeroes it. */

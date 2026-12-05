@@ -95,6 +95,7 @@ export class RollPromptHelper {
         // A bare <div> with no attributes bypasses DialogV2's cleanHTML pass, which would otherwise
         // strip attributes from the rendered form controls.
         const content = document.createElement("div");
+        this.seedExpert(options);
         content.innerHTML = await foundry.applications.handlebars.renderTemplate(
             "systems/mgt2/templates/roll-prompt.html", {
                 config: CONFIG.MGT2,
@@ -125,6 +126,7 @@ export class RollPromptHelper {
                         // `|`, never a space: an other-speciality key is `P0:` and the skill's words.
                         skillScope: skills?.join("|") ?? "",
                         idle: (source.waived === true) || (skills?.length === 0),
+                        ceiling: source.ceiling ?? "",
                         hint: source.hint ? game.i18n.localize(source.hint) : ""
                     };
                 }),
@@ -158,6 +160,13 @@ export class RollPromptHelper {
                 // Core p.74's table is headed "Common Modifiers to Ranged Attacks"; a melee weapon still brings its traits.
                 ...this.#rangeContext(options.blocks?.range ? options.weapon : null, options.measured)
             });
+
+        // The chat log's own visibility control decides the default, as it does for a roll typed in chat.
+        // The attribute, not the property: the dialog draws the content from its markup.
+        const mode = content.querySelector(`input[name="rollMode"][value="${game.settings.get("core", "messageMode")}"]`);
+        if ( mode ) {
+            for ( const radio of content.querySelectorAll('input[name="rollMode"]') ) radio.toggleAttribute("checked", radio === mode);
+        }
 
         /** Read the dialog form, optionally tagging the roll with a boon/bane die modifier. */
         const read = (button, diceModifier) => {
@@ -249,7 +258,7 @@ export class RollPromptHelper {
             const skill = options.skills?.find(entry => entry._id === key);
             if ( skill ) {
                 context.skill = { key, label: skill.name, term: skill.term, dm: skill.dm,
-                    display: sign(skill.dm) };
+                    display: sign(skill.dm), expert: skill.expert ? skill : null };
             }
         }
 
@@ -299,6 +308,12 @@ export class RollPromptHelper {
         return context;
     }
 
+    /** The species' own name for a characteristic slot where it gives one (Core p.52). */
+    static characteristicLabel(actor, key) {
+        return game.i18n.localize(actor.system.characteristicNames?.[key]?.label
+            || (MGT2.Characteristics[key] ?? MGT2.DamageTracks[key] ?? key));
+    }
+
     /**
      * The characteristic options a given actor offers, with the blank first entry that means "no
      * characteristic".
@@ -307,7 +322,7 @@ export class RollPromptHelper {
         const options = [{ _id: "", name: "", dm: 0 }];
         for ( const key of actor.system.rollableCharacteristics ) {
             const c = actor.system.characteristics[key];
-            const label = game.i18n.localize(MGT2.Characteristics[key] ?? MGT2.DamageTracks[key] ?? key);
+            const label = this.characteristicLabel(actor, key);
             options.push({ _id: key, name: `${label} — ${c.value}`, term: label, dm: c.dm });
         }
         return options;
@@ -342,7 +357,31 @@ export class RollPromptHelper {
         const untrained = this.untrained(actor);
         // Last, so a lookup by name meets the Traveller's own Items first.
         return [{ _id: "NP", name: untrained.label, term: untrained.label, dm: untrained.dm },
-            ...skills, ...MGT2Helper.otherSpecialities(actor.items)];
+            ...skills, ...MGT2Helper.otherSpecialities(actor.items), ...this.expertRows(actor)];
+    }
+
+    /** CSC folio 70: a skill the Traveller lacks, at an Expert package's rating −1, through Intellect. */
+    static expertRows(actor) {
+        const untrained = this.untrained(actor);
+        return (actor.system.expertSkills ?? []).filter(entry => !entry.held).map(entry => ({
+            _id: `EX:${entry.slug}`, term: entry.skill, dm: entry.rating - 1, expert: entry,
+            fallback: { dm: untrained.dm, term: untrained.label },
+            name: game.i18n.format("MGT2.RollPrompt.ExpertSkill", { skill: entry.skill, program: entry.program }),
+            scope: entry.characteristics.join(" ") }));
+    }
+
+    /** Core folio 111: only INT and EDU checks, and Core folio 112's ceiling on the target. */
+    static expertApplies(expert, characteristic, target) {
+        return expert.characteristics.includes(characteristic) && (target <= expert.ceiling);
+    }
+
+    /** A request resolved to untrained opens on the Expert row for the skill it names. */
+    static seedExpert(options) {
+        const named = options.imposed?.skillName;
+        const row = named && options.skills?.find(entry => entry.expert && MGT2Helper.matchesSkill(entry.term, named));
+        if ( !row ) return;
+        if ( options.skill === "NP" ) options.skill = row._id;
+        if ( options.imposed.skillItem === null ) options.imposed = { ...options.imposed, skillItem: row._id };
     }
 
     /**
@@ -395,8 +434,7 @@ export class RollPromptHelper {
         if ( Object.hasOwn(data, "characteristic") && (data.characteristic !== "") ) {
             const dm = actor.system.characteristics[data.characteristic]?.dm ?? 0;
             parts.push(MGT2Helper.getFormulaDM(dm));
-            modifiers.push({ name: game.i18n.localize(
-                `MGT2.Characteristics.${data.characteristic}.name`), dm });
+            modifiers.push({ name: this.characteristicLabel(actor, data.characteristic), dm });
         }
 
         if ( Object.hasOwn(data, "skill") && (data.skill !== "") ) {
@@ -404,6 +442,15 @@ export class RollPromptHelper {
                 const untrained = this.untrained(actor);
                 parts.push(MGT2Helper.getFormulaDM(untrained.dm));
                 modifiers.push({ name: untrained.label, dm: untrained.dm });
+            }
+            else if ( String(data.skill).startsWith("EX:") ) {
+                const row = this.expertRows(actor).find(entry => entry._id === data.skill);
+                const target = MGT2Helper.getEffectTarget(data.difficulty).value;
+                const untrained = this.untrained(actor);
+                const term = (row && this.expertApplies(row.expert, data.characteristic ?? "", target))
+                    ? { name: row.name, dm: row.dm } : { name: untrained.label, dm: untrained.dm };
+                parts.push(MGT2Helper.getFormulaDM(term.dm));
+                modifiers.push(term);
             }
             else if ( MGT2Helper.isOtherSpecialityKey(data.skill) ) {
                 const other = MGT2Helper.otherSpecialities(actor.items).find(entry => entry._id === data.skill);
@@ -460,7 +507,9 @@ export class RollPromptHelper {
         parts.push(...reduced.parts);
         modifiers.push(...reduced.terms);
 
-        const typed = String(data.customDM ?? "").trim();
+        // The cards print U+2212, and a decimal would leave the Effect no integer.
+        let typed = String(data.customDM ?? "").trim().replace(/\u2212/g, "-");
+        if ( /^[+-]?\d+\.\d*$/.test(typed) ) typed = String(Math.trunc(Number(typed)));
         if ( typed !== "" ) {
             const signed = /^[-+*/%]/.test(typed) ? typed : `+${typed}`;
             parts.push(signed);
@@ -503,7 +552,8 @@ export class RollPromptHelper {
         const consumed = new Set(messages.flatMap(m => checkOf(m)?.previous ?? []));
         const row = message => {
             const check = checkOf(message);
-            if ( !Number.isInteger(check?.effect) || !message.visible ) return null;
+            // `visible` is true for any whispered roll; only its content says whether this user may read it.
+            if ( !Number.isInteger(check?.effect) || !message.isContentVisible ) return null;
             const name = [message.speaker?.alias, check.label].filter(x => x).join(" · ");
             return {
                 id: message.id,
@@ -644,6 +694,12 @@ export class RollPromptHelper {
     static #activate(root) {
         const form = root.querySelector("form");
         if ( !form ) return;
+        // Enter in a field submits through the form's first submit button, which is the Bane.
+        form.addEventListener("keydown", event => {
+            if ( (event.key !== "Enter") || !(event.target instanceof HTMLInputElement) ) return;
+            event.preventDefault();
+            form.querySelector('button[data-action="submit"]')?.click();
+        });
 
         // Each button says what IT rolls, which on a request is the referee's stance resolved
         // against that button's own (Core p.61).
@@ -763,11 +819,22 @@ export class RollPromptHelper {
             scope: [form.elements.characteristic?.value ?? "", " "],
             skillScope: [form.elements.skill?.value ?? "", "|"]
         };
+        const target = MGT2Helper.getEffectTarget(form.elements.difficulty?.value).value;
         for ( const box of form.querySelectorAll("input[data-auto='true']") ) {
-            for ( const [attr, [value, separator]] of Object.entries(chosen) ) {
-                if ( box.dataset[attr] === undefined ) continue;
-                box.checked = box.dataset[attr].split(separator).includes(value);
-            }
+            box.checked = Object.entries(chosen).every(([attr, [value, separator]]) => (box.dataset[attr] === undefined)
+                || box.dataset[attr].split(separator).includes(value))
+                && !(target > Number(box.dataset.ceiling || Infinity));
+        }
+        // An Expert row off INT and EDU or above its ceiling reads as the unskilled row.
+        for ( const node of form.querySelectorAll("[data-expert-dm]") ) {
+            const live = this.expertApplies({ characteristics: node.dataset.expertScope.split(" "),
+                ceiling: Number(node.dataset.ceiling) }, chosen.scope[0], target);
+            const [dm, term] = live ? [node.dataset.expertDm, node.dataset.expertTerm]
+                : [node.dataset.fallbackDm, node.dataset.fallbackTerm];
+            node.dataset[node.matches("option") ? "dm" : "appliedDm"] = dm;
+            node.dataset.term = term;
+            const shown = node.querySelector(".v");
+            if ( shown ) shown.textContent = MGT2Helper.signed(Number(dm), "+0");
         }
     }
 
@@ -850,8 +917,16 @@ export class RollPromptHelper {
             }
         }
 
-        const custom = MGT2Helper.getIntegerFromInput(form.elements.customDM?.value);
+        // A formula (1D, 2D3) has no number until rolled, so the readout prints it as typed, as the card's term does.
+        const typed = String(form.elements.customDM?.value ?? "").trim().replace(/\u2212/g, "-");
+        const formulaDM = ((typed !== "") && !/^[+-]?\d+(\.\d*)?$/.test(typed))
+            ? (/^[-+*/%]/.test(typed) ? typed : `+${typed}`) : "";
+        const custom = formulaDM ? 0 : MGT2Helper.getIntegerFromInput(typed);
         cell(out("customDM"), custom);
+        if ( formulaDM && out("customDM") ) {
+            out("customDM").textContent = formulaDM;
+            out("customDM").classList.remove("zero");
+        }
         if ( custom ) terms.push([game.i18n.localize("MGT2.RollPrompt.CustomDM"), custom]);
 
         // The preview totals through the same reducer the formula does, so the number on the strip
@@ -862,7 +937,8 @@ export class RollPromptHelper {
         // drop high before a button is touched rather than only after one is.
         const diceName = game.i18n.localize(
             this.#diceLabel(form.elements.imposedStance?.value ?? "", ""));
-        out("formula").textContent = (total === 0) ? diceName : `${diceName} ${sign(total)}`;
+        out("formula").textContent = [diceName, (total === 0) ? "" : sign(total), formulaDM].filter(part => part).join(" ");
+        if ( formulaDM ) terms.push([game.i18n.localize("MGT2.RollPrompt.CustomDM"), formulaDM]);
 
         const target = MGT2Helper.getEffectTarget(form.elements.difficulty?.value);
         out("target").textContent = `${target.value}+`;
@@ -871,8 +947,8 @@ export class RollPromptHelper {
 
         out("terms").replaceChildren(...terms.map(([name, dm]) => {
             const span = document.createElement("span");
-            if ( dm < 0 ) span.className = "neg";
-            span.textContent = `${name} ${sign(dm)}`;
+            if ( (typeof dm === "number") ? (dm < 0) : dm.startsWith("-") ) span.className = "neg";
+            span.textContent = `${name} ${(typeof dm === "number") ? sign(dm) : dm}`;
             return span;
         }));
         if ( !terms.length ) {

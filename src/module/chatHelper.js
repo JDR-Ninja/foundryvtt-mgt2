@@ -62,8 +62,13 @@ export class ChatHelper {
 
         const rollDamage = html.querySelector('button[data-action="rollDamage"]');
         if (rollDamage) {
+            // The attacker rolls the damage, or the referee: another player's click posted a second card.
+            if (!message.isAuthor && !game.user.isGM) rollDamage.hidden = true;
             rollDamage.addEventListener("click", async event => {
-                await this._processRollDamageButtonEvent(message, event);
+                if (rollDamage.disabled) return;
+                rollDamage.disabled = true;
+                try { await this._processRollDamageButtonEvent(message, event); }
+                finally { rollDamage.disabled = false; }
             });
         }
 
@@ -204,6 +209,8 @@ export class ChatHelper {
             destructive: boost > 1,
             blast: damage.blast === true,
             effect: damage.effect ?? 0,
+            // A salvo's Effect multiplies instead of adding, yet still decides a critical (Core folio 168).
+            critEffect: damage.critEffect ?? damage.effect ?? 0,
             scale: damage.scale ?? "ground",
             ap: damage.ap ?? 0,
             loPen: damage.loPen ?? 0,
@@ -237,6 +244,8 @@ export class ChatHelper {
         return getDocumentClass("ChatMessage").create({
             author: game.user.id,
             speaker: message.speaker,
+            // A private, blind or self attack keeps its damage as private as itself.
+            whisper: message.whisper, blind: message.blind,
             rolls: [full, reduced],
             sound: CONFIG.sounds.dice,
             flags: { mgt2: { apply: payload, targets, attack: message.id } },
@@ -427,7 +436,39 @@ export class ChatHelper {
         }
         if (payload.radiation) await ChatHelper.#applyRadiation(actor, payload.scale);
         if (payload.hazards?.length) await actor.system.applyHazards(payload.hazards, payload.sourceName);
+        await ChatHelper.#postCriticals(actor, payload, result);
         return result;
+    }
+
+    /**
+     * Core folio 140 and 169: a hit with Effect 6+ that wounds raises a critical at Effect − 5, and each 10% of Hull
+     * lost one at Severity 1; VH2026 p.6 raises one at its own severity. The location is the referee's 2D roll.
+     */
+    static async #postCriticals(actor, payload, result) {
+        if ( !["spacecraft", "vehicle"].includes(actor?.type) || !result ) return;
+        const lines = [];
+        if ( actor.system.runs2026 ) {
+            if ( result.criticalSeverity > 0 ) {
+                lines.push(game.i18n.format("MGT2.Chat.Damage.CriticalRaised", { name: actor.name, severity: result.criticalSeverity }));
+            }
+        } else {
+            const effect = payload.critEffect ?? payload.effect ?? 0;
+            if ( (result.wound > 0) && (effect >= 6) ) {
+                lines.push(game.i18n.format("MGT2.Chat.Damage.CriticalRaised",
+                    { name: actor.name, severity: Math.min(6, effect - 5) }));
+            }
+            if ( result.crossings > 0 ) {
+                lines.push(MGT2Helper.plural("MGT2.Chat.Damage.SustainedRaised", result.crossings,
+                    { name: actor.name, n: result.crossings }));
+            }
+        }
+        if ( !lines.length ) return;
+        const escape = foundry.utils.escapeHTML;
+        await ChatMessage.create({
+            speaker: ChatMessage.getSpeaker({ actor }),
+            whisper: ChatMessage.getWhisperRecipients("GM").map(user => user.id),
+            content: `<div class="mgt2 card">${lines.map(line => `<p class="bare">${escape(line)}</p>`).join("")}</div>`
+        });
     }
 
     /** The winner's menu. */

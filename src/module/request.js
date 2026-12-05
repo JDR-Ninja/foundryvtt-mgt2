@@ -1,5 +1,6 @@
 import { stripCardButton, wireChainSources } from "./chatHelper.js";
 import { checkOf } from "./chat-message.js";
+import { MGT2Combatant, PERSON } from "./combatant.js";
 import { Checks, renderRollCard } from "./checks.js";
 import { MGT2 } from "./config.js";
 import { MGT2Helper } from "./helper.js";
@@ -109,6 +110,9 @@ export class RequestMessageData extends foundry.abstract.TypeDataModel {
             // Core p.73's OPPOSING FORCES collapse: one roll on the highest score in the chosen
             // characteristic.
             sideRoll: new fields.BooleanField({ required: false, initial: false }),
+            // The combat whose tracker asked: each line's Effect is then that combatant's Initiative.
+            combat: new fields.DocumentIdField({
+                required: false, nullable: true, initial: null, readonly: false }),
             state: new fields.StringField({
                 required: true, blank: false, initial: "open", choices: REQUEST_STATES }),
             lines: new fields.ArrayField(new fields.SchemaField({
@@ -373,8 +377,11 @@ function charsLabel(chars) {
     return game.i18n.getListFormatter({ type: "disjunction" }).format(names);
 }
 
-/** Core p.59's DM-3 as folio 69's Jack-of-All-Trades leaves it, or the flat rule with no actor. */
-function untrainedLabel(actor) {
+/** Core p.59's DM-3 as folio 69's Jack-of-All-Trades leaves it, or the flat rule with no actor; or the Expert row. */
+function untrainedLabel(actor, skill) {
+    const expert = actor?.system?.expertSkills
+        ? RollPromptHelper.expertRows(actor).find(row => MGT2Helper.matchesSkill(row.term, skill)) : null;
+    if ( expert ) return `${expert.name} ${MGT2Helper.signed(expert.dm, "+0")}`;
     if ( actor ) {
         const untrained = RollPromptHelper.untrained(actor);
         return `${untrained.label} ${MGT2Helper.signed(untrained.dm)}`;
@@ -401,7 +408,7 @@ function lineDetail(request, read, actor, showTarget, opposed = null) {
         if ( read.skillItem === UNRESOLVED ) {
             parts.push(game.i18n.format("MGT2.Request.Line.OpenSkill", { skill: asked.skill }));
         }
-        else if ( read.skillItem === null ) parts.push(untrainedLabel(actor));
+        else if ( read.skillItem === null ) parts.push(untrainedLabel(actor, asked.skill));
         else {
             // The LEVEL, not the DM: `Recon 0` is a trained skill and `untrained -3` is not, and
             // `getRollDisplay()` prints nothing at all for a level of zero — which is the one
@@ -440,8 +447,12 @@ function lineChit(request, read, actor, chain) {
     const skill = ((asked.skillMode === "named") && (read.skillItem !== UNRESOLVED))
         ? ((read.skillItem === null) ? "NP" : read.skillItem) : "";
     const key = (asked.chars.length === 1) ? asked.chars[0] : "";
+    const target = MGT2Helper.getEffectTarget(asked.difficulty).value;
+    const expert = (skill === "NP") && actor?.system?.expertSkills
+        ? RollPromptHelper.expertRows(actor).find(row => MGT2Helper.matchesSkill(row.term, asked.skill)) : null;
 
-    if ( skill === "NP" ) {
+    if ( expert && RollPromptHelper.expertApplies(expert.expert, key, target) ) rows.push([expert.name, expert.dm]);
+    else if ( skill === "NP" ) {
         rows.push([game.i18n.localize("MGT2.Items.NotProficient"),
             actor ? RollPromptHelper.untrained(actor).dm : MGT2.Untrained.dm]);
     }
@@ -462,8 +473,9 @@ function lineChit(request, read, actor, chain) {
     if ( read.resolver && chain ) rows.push([game.i18n.localize("MGT2.RollPrompt.Chain"), chain]);
     const standing = actor?.system?.characteristics ? RollPromptHelper.checkModifiers(actor) : [];
     for ( const source of standing ) {
-        const scoped = source.characteristics ? source.characteristics.includes(key)
-            : (source.skills ? RollPromptHelper.skillScope(source, asked.skill).includes(skill) : true);
+        const scoped = (!source.characteristics || source.characteristics.includes(key))
+            && (!source.skills || RollPromptHelper.skillScope(source, asked.skill).includes(skill))
+            && !(target > (source.ceiling || Infinity));
         if ( scoped ) rows.push([MGT2Helper.modifierLabel(source), source.dm]);
     }
     return MGT2Helper.signed(Checks.modifiers(rows).total, "+0");
@@ -767,6 +779,28 @@ export function registerRequestHooks() {
             if ( id ) rerenderRequest(id);
         });
     }
+    Hooks.on("createChatMessage", writeInitiative);
+}
+
+/**
+ * Core p.73: the Effect of the DEX or INT check is the Initiative, so an answer to the tracker's
+ * request writes it, with the tracker formula's ambush, Tactics and DEX tie-break.
+ */
+async function writeInitiative(answer) {
+    const flag = requestFlagOf(answer);
+    if ( !flag || flag.declined || !game.users.activeGM?.isSelf ) return;
+    const request = game.messages.get(flag.message)?.system;
+    const combat = request?.combat ? game.combats.get(request.combat) : null;
+    const read = combat ? request.reading.find(entry => entry.id === flag.line) : null;
+    if ( (read?.message !== answer.id) || !Number.isFinite(read.effect) ) return;
+    const actor = read.actor ? foundry.utils.fromUuidSync(read.actor, { strict: false }) : null;
+    const combatant = MGT2Combatant.forActor(actor, actor?.token ?? null, combat);
+    if ( combatant?.type !== PERSON ) return;
+    // A request carrying its own ambush already put it in the Effect.
+    const ambush = (request.ambush === "none") ? (MGT2.Ambush[combatant.system.ambush]?.dm ?? 0) : 0;
+    const dex = actor.system.characteristics?.dexterity?.enhanced ?? 0;
+    const value = read.effect + ambush + (combatant.system.sideTactics ?? 0) + ((dex > 0) ? (dex / 100) : 0);
+    await combatant.update({ initiative: Math.round(value * 100) / 100 });
 }
 
 /** Wire one rendered request card. */
@@ -972,6 +1006,7 @@ export function registerRequestControls() {
                 skillMode: "none",
                 chars: ["dexterity", "intellect"],
                 difficulty: "",
+                combat: application.viewed.id,
                 tally: "solo"
             })
         });

@@ -69,8 +69,9 @@ function readToken(message, token, picked, state) {
     // The defender's traits answer which reading applies, and overrule the pick where they speak.
     const byTraits = (system.damageResponse?.transform ?? "full") !== "full";
     const reading = byTraits ? system.damageTransform(payload.damageType ?? []) : picked;
-    const group = token.actorLink ? token.actor.uuid : token.actorId;
     const facings = (token.actor.type === "vehicle") ? facingsInForce() : null;
+    // Each vehicle on the map is struck from its own side, so its facing is its token's, never its model's.
+    const group = token.actorLink ? token.actor.uuid : (facings ? token.uuid : token.actorId);
     const facing = facings ? (state.facing?.[group] ?? facings[0]) : undefined;
     const options = damageOptions(payload, facing);
     const amount = amountOf(payload, reading);
@@ -109,7 +110,8 @@ function readRows(message) {
             ? game.i18n.format("MGT2.Chat.Damage.Group", { n: row.tokens.length, name: row.token.name })
             : row.token.name;
         const done = row.tokens.every(token => applied.has(token.uuid));
-        const nothing = ["immune", "disrupted"].includes(row.preview.kind);
+        // CSC p.151's ion hit wounds no vehicle, but applying it is what tells the referee what it disrupts.
+        const nothing = row.preview.kind === "immune";
         return {
             uuids: row.tokens.map(token => token.uuid),
             group: row.group, amount: row.amount, facing: row.facing,
@@ -202,22 +204,31 @@ async function onStamp({ message: id, uuids } = {}, { user } = {}) {
     return owned.length > 0;
 }
 
+/** The cards with an application in flight: a second click before the first lands is dropped. */
+const applying = new Set();
+
 /** The tray stamps what it applied and closes; this client shows the stamp before the message carries it. */
 async function applyRows(message, html, rows) {
+    if ( applying.has(message.id) ) return;
+    applying.add(message.id);
     const payload = message.flags.mgt2.apply;
-    const done = [];
-    for ( const row of rows ) {
-        if ( !row.canApply ) continue;
-        for ( const uuid of row.uuids ) {
-            const actor = foundry.utils.fromUuidSync(uuid, { strict: false })?.actor;
-            if ( !actor?.isOwner ) continue;
-            await ChatHelper.applyToActor(actor, payload, row.amount, row.facing);
-            done.push(uuid);
-        }
-    }
-    if ( !done.length ) return;
     const state = cardState(message.id);
-    state.applied = [...(state.applied ?? []), ...done];
+    const done = [];
+    try {
+        for ( const row of rows ) {
+            if ( !row.canApply ) continue;
+            for ( const uuid of row.uuids ) {
+                // A folded row can hold a token already hit, here or on another client.
+                if ( appliedOf(message).has(uuid) ) continue;
+                const actor = foundry.utils.fromUuidSync(uuid, { strict: false })?.actor;
+                if ( !actor?.isOwner ) continue;
+                state.applied = [...(state.applied ?? []), uuid];
+                await ChatHelper.applyToActor(actor, payload, row.amount, row.facing);
+                done.push(uuid);
+            }
+        }
+    } finally { applying.delete(message.id); }
+    if ( !done.length ) return;
     const left = (drawn.get(html.querySelector('[data-tray="apply"]')) ?? [])
         .some(row => row.canApply && !row.uuids.every(uuid => state.applied.includes(uuid)));
     if ( !left ) setTray(message.id, "apply", false, html.querySelector('[data-tray="apply"]'));
