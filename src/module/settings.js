@@ -5,6 +5,7 @@ import { CHAIN_INTO_SETTING, refreshChainInto } from "./chatHelper.js";
 import { MGT2 } from "./config.js";
 import { applyGuideButton } from "./guide.js";
 import { MGT2Helper } from "./helper.js";
+import { lowEffects, wirePointerLight } from "./motion.js";
 import { PACKS_SETTING, WorldPacksMenu } from "./packs.js";
 import { PURCHASE_MODES } from "./purchase.js";
 import { ASK_AGAIN_SETTING, ASK_SAME_SETTING, NUDGE_MODES, refreshAskTheSame, refreshRequestCards,
@@ -47,6 +48,13 @@ const GROUNDS = {
     "dark": "MGT2.Palette.Ground.dark"
 };
 
+const STYLES = {
+    "vellum": "MGT2.Palette.Style.vellum",
+    "palimpsest": "MGT2.Palette.Style.palimpsest",
+    "keel": "MGT2.Palette.Style.keel",
+    "aurora": "MGT2.Palette.Style.aurora"
+};
+
 /** Each preset lands on an accent of its own, so stepping through them reads as four places. */
 const PRESET_ACCENT = {
     "classic": "red", "warm": "blue", "cool": "orange", "contrast": "violet"
@@ -60,8 +68,7 @@ const LEGACY_ACCENT = { "black-and-red": "red", "mwamba": "green", "blue": "stee
 const CVD_SAFE = ["teal", "pink", "steel"];
 
 /**
- * The palette is classes on the body — preset, accent, ground and the two switches — so any one of
- * them changing re-colours every open sheet, dialog and chat card with no reload.
+ * The palette is classes on the body, so a change re-colours every open window and chat card with no reload.
  * @param {string} [preset]   Preset id; defaults to the current setting.
  * @param {string} [accent]   Accent id; defaults to the current setting.
  * @param {string} [ground]   Ground id; defaults to the current setting.
@@ -75,13 +82,19 @@ export function applyPalette(preset = game.settings.get("mgt2", "palettePreset")
     if ( preset === "dark" ) preset = "classic";
     const off = [...Object.keys(PRESETS).map(id => `mgt2-preset-${id}`),
         ...Object.keys(ACCENTS).map(id => `mgt2-accent-${id}`),
-        ...Object.keys(GROUNDS).map(id => `mgt2-ground-${id}`)];
+        ...Object.keys(GROUNDS).map(id => `mgt2-ground-${id}`),
+        ...Object.keys(STYLES).map(id => `mgt2-style-${id}`), "mgt2-lowfx"];
     const on = [`mgt2-preset-${preset}`, `mgt2-accent-${accent}`];
-    // The ground and both switches are named for the state that is NOT the default, so a window
-    // that never received a class — a detached one — renders the built palette, following Foundry.
+    // The ground, the style and the switches are named for the state that is NOT the default, so a
+    // window that never received a class — a detached one — renders the built palette, following Foundry.
     if ( ground !== "auto" ) on.push(`mgt2-ground-${ground}`);
+    const style = game.settings.get("mgt2", "paletteStyle");
+    if ( style !== "vellum" ) on.push(`mgt2-style-${style}`);
+    (game.settings.get("mgt2", "paletteMotionReduced") ? on : off).push("mgt2-motion-reduced");
     (game.settings.get("mgt2", "paletteChrome") ? off : on).push("mgt2-chrome-off");
     (game.settings.get("mgt2", "paletteCvd") ? on : off).push("mgt2-cvd");
+    if ( lowEffects() ) on.push("mgt2-lowfx");
+    wirePointerLight(style === "aurora");
     // A detached window copies the body's classes when it opens and whenever core reconfigures the
     // UI, never in between, so a palette change reaches a popped-out sheet only if we paint it too.
     const bodies = [document.body, ...foundry.applications.detached.windows.values()
@@ -92,6 +105,17 @@ export function applyPalette(preset = game.settings.get("mgt2", "palettePreset")
     }
     for ( const app of foundry.applications.instances.values() ) groundWindow(app.element, ground);
     applyChatGround(ground);
+}
+
+/** Marks a system window's first render until its animations settle or 2 s pass, so an opening plays once. */
+export function markFirstRender(app, element, context, options) {
+    if ( !options?.isFirstRender || !element?.classList.contains("mgt2") ) return;
+    element.classList.add("mgt2-opening");
+    const opening = element.getAnimations({ subtree: true })
+        .filter(a => (a instanceof CSSAnimation) && Number.isFinite(a.effect?.getComputedTiming().endTime));
+    const done = () => element.classList.remove("mgt2-opening");
+    Promise.allSettled(opening.map(a => a.finished)).then(done);
+    setTimeout(done, 2000);
 }
 
 /** Core pins the log light (`log.hbs`, `notifications.hbs`, `ChatPopout`), so only a forced dark ground moves it. */
@@ -272,6 +296,18 @@ export const registerSettings = function () {
         onChange: ground => applyPalette(undefined, undefined, ground)
     });
 
+    game.settings.register("mgt2", "paletteStyle", {
+        name: "MGT2.Settings.paletteStyle.name",
+        hint: "MGT2.Settings.paletteStyle.hint",
+        scope: "client",
+        config: true,
+        default: "vellum",
+        type: String,
+        choices: STYLES,
+        requiresReload: false,
+        onChange: () => applyPalette()
+    });
+
     game.settings.register("mgt2", COLLAPSE_SETTING, {
         name: "MGT2.Settings.chatCollapse.name",
         hint: "MGT2.Settings.chatCollapse.hint",
@@ -304,6 +340,17 @@ export const registerSettings = function () {
         type: Boolean,
         requiresReload: false,
         onChange: onCvd
+    });
+
+    game.settings.register("mgt2", "paletteMotionReduced", {
+        name: "MGT2.Settings.paletteMotionReduced.name",
+        hint: "MGT2.Settings.paletteMotionReduced.hint",
+        scope: "client",
+        config: true,
+        default: false,
+        type: Boolean,
+        requiresReload: false,
+        onChange: () => applyPalette()
     });
 
     // Not user-facing: the theme a client had before the presets, read once by migrateLegacyTheme

@@ -8,12 +8,16 @@
 // The three tokens that mix INTO the ground rather than sitting over it, so an element painting
 // itself a different ground re-runs exactly these against it — `@include grounded(var(--sunk))` on a
 // sunken card. Both mutes carry text and are held above 4.5:1 against whatever ground they are
-// mixed into: 40% measured 2.79:1 on the dark ground and 2.97:1 on the light one, failing even
-// the 3:1 floor. A percentage held in a variable substitutes into color-mix() like any other token.
+// mixed into (40% measured 2.79:1 dark, 2.97:1 light); on a tint the same share reads 4.06, so
+// `tinted` drops the faint step there. A percentage in a variable substitutes into color-mix().
 @mixin grounded($on: var(--paper))
-    --mute: color-mix(in oklab, var(--ink) var(--i-mute), #{$on})
-    --faint: color-mix(in oklab, var(--ink) var(--i-faint), #{$on})
+    --mute: color-mix(in oklab, var(--ink) calc(var(--i-mute) + var(--quiet-shift, 0%)), #{$on})
+    --faint: color-mix(in oklab, var(--ink) calc(var(--i-faint) + var(--quiet-shift, 0%)), #{$on})
     --fill: color-mix(in oklab, var(--ink) var(--i-fill), #{$on})
+
+@mixin tinted($tone, $rate, $under: var(--paper))
+    @include grounded(color-mix(in oklab, #{$tone} #{$rate}, #{$under}))
+    --faint: var(--mute)
 
 // A custom property is computed where it is DECLARED, so re-anchoring --ink on a descendant does
 // not re-run a color-mix() written higher up: every re-anchoring element includes these again.
@@ -42,13 +46,38 @@
     // lightness is disciplined. min()/max() survives inside a custom property because the token
     // is substituted before oklch() is parsed.
     // The statuses take the same clamp: as raw hexes their floor was 4.73:1 on a sunken card.
-    --danger: oklch(from var(--i-danger) var(--lgt) c h)
-    --good: oklch(from var(--i-good) var(--lgt) c h)
-    --warn: oklch(from var(--i-warn) var(--lgt) c h)
-    --accent-text: oklch(from var(--accent) var(--lgt) c h)
-    --accent-hot: oklch(from var(--accent) var(--lgt-hot) c h)
+    --danger: oklch(from var(--i-danger) calc(var(--lgt) + var(--lgt-shift, 0)) c h)
+    --good: oklch(from var(--i-good) calc(var(--lgt) + var(--lgt-shift, 0)) c h)
+    --warn: oklch(from var(--i-warn) calc(var(--lgt) + var(--lgt-shift, 0)) c h)
+    --accent-text: oklch(from var(--accent) calc(var(--lgt) + var(--lgt-shift, 0)) c h)
+    --accent-hot: oklch(from var(--accent) calc(var(--lgt-hot) + var(--lgt-shift, 0)) c h)
     --accent-line: color-mix(in oklab, var(--accent-text) 45%, transparent)
     --accent-soft: color-mix(in oklab, var(--accent-text) 13%, transparent)
+    --ground: color-mix(in oklab, var(--ink) var(--ground-rate), var(--paper))
+    --raised: color-mix(in oklab, var(--ink) var(--raised-rate), var(--paper))
+    --well: color-mix(in oklab, var(--shade) var(--well-rate), var(--ground))
+    --sha: color-mix(in oklab, var(--shade) var(--sha-rate), transparent)
+    --hil: color-mix(in oklab, #fff var(--hil-rate), transparent)
+
+@mixin relief-rates-inherited
+    --shade: inherit
+    --ground-rate: inherit
+    --raised-rate: inherit
+    --well-rate: inherit
+    --sha-rate: inherit
+    --hil-rate: inherit
+    --lgt-shift: inherit
+    --quiet-shift: inherit
+
+@mixin relief-rates($g: "")
+    --shade: var(--i-shade#{$g})
+    --ground-rate: var(--i-ground#{$g})
+    --raised-rate: var(--i-raised#{$g})
+    --well-rate: var(--i-well#{$g})
+    --sha-rate: var(--i-sha#{$g})
+    --hil-rate: var(--i-hil#{$g})
+    --lgt-shift: var(--i-lgt-shift#{$g})
+    --quiet-shift: var(--i-quiet#{$g})
 
 // The names the component partials still consume, as aliases of the derived tokens. They are
 // computed where declared too, so they travel with the mixin above.
@@ -75,6 +104,7 @@
     --lgt: var(--i-lgt)
     --lgt-hot: var(--i-lgt-hot)
     --plinth-rate: var(--i-plinth)
+    @include relief-rates
     @include derived
     @include legacy-names
 
@@ -97,6 +127,7 @@ body.mgt2-ground-dark .mgt2:not(.theme-light, li.chat-message *),
     --lgt: var(--i-lgt-d)
     --lgt-hot: var(--i-lgt-hot-d)
     --plinth-rate: var(--i-plinth-d)
+    @include relief-rates("-d")
 
 // The window bar and the item-sheet spine keep their dark fill on both grounds, so they
 // re-anchor instead of being special-cased — and re-declare everything derived from the anchors.
@@ -106,6 +137,8 @@ body.mgt2-ground-dark .mgt2:not(.theme-light, li.chat-message *),
     --ink: var(--i-ink-chrome)
     --lgt: var(--i-lgt-d)
     --lgt-hot: var(--i-lgt-hot-d)
+    --lgt-shift: var(--i-lgt-shift-d)
+    --quiet-shift: var(--i-quiet-d)
     @include derived
     @include legacy-names
 
@@ -122,6 +155,8 @@ body.mgt2-chrome-off li.chat-message > .message-header
     --ink: inherit
     --lgt: inherit
     --lgt-hot: inherit
+    --lgt-shift: inherit
+    --quiet-shift: inherit
 
 // A message's frame is on the `li`, not on `.mgt2.card`, because core emits the head and the
 // body as SIBLINGS (`templates/sidebar/chat-message.hbs`) and nothing inside the card can enclose
@@ -134,6 +169,7 @@ li.chat-message
     --ink: var(--i-ink)
     --lgt: var(--i-lgt)
     --lgt-hot: var(--i-lgt-hot)
+    @include relief-rates
     @include derived
 
 // The dark log. The body is the window's plinth tone rather than the page's, so a card stands out of
@@ -143,6 +179,7 @@ body.mgt2-ground-dark li.chat-message
     --ink: var(--i-ink-d)
     --lgt: var(--i-lgt-d)
     --lgt-hot: var(--i-lgt-hot-d)
+    @include relief-rates("-d")
 
 // A card takes its message's ground whatever its stored HTML says: one posted while the log was
 // light-only carries `theme-light` on itself.
@@ -151,6 +188,7 @@ li.chat-message .mgt2
     --ink: inherit
     --lgt: inherit
     --lgt-hot: inherit
+    @include relief-rates-inherited
 
 // The band re-anchors on the chrome exactly as the window bar does, and for the same reason.
 li.chat-message > .message-header
@@ -158,6 +196,8 @@ li.chat-message > .message-header
     --ink: var(--i-ink-chrome)
     --lgt: var(--i-lgt-d)
     --lgt-hot: var(--i-lgt-hot-d)
+    --lgt-shift: var(--i-lgt-shift-d)
+    --quiet-shift: var(--i-quiet-d)
     @include derived
 
 // --------------------------------------------
@@ -203,6 +243,22 @@ body
     --i-good: #1f7a4d
     --i-warn: #c98a2b
     --accent: #d13b46
+    --i-shade: var(--i-ink)
+    --i-shade-d: #000000
+    --i-ground: 0%
+    --i-ground-d: 0%
+    --i-raised: 0%
+    --i-raised-d: 0%
+    --i-well: 0%
+    --i-well-d: 0%
+    --i-sha: 0%
+    --i-sha-d: 0%
+    --i-hil: 0%
+    --i-hil-d: 0%
+    --i-lgt-shift: 0
+    --i-lgt-shift-d: 0
+    --i-quiet: 0%
+    --i-quiet-d: 0%
 
 // WARM — a printed sheet rather than a screen. A tinted paper narrows the ink/paper span and drags
 // --faint under the floor, so the INK moves WITH the paper on both grounds; raising the rate instead

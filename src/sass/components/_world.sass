@@ -278,16 +278,16 @@
 		border-radius: 0
 		cursor: var(--cursor-pointer)
 		&:first-child
-			border-radius: 2px 0 0 2px
+			border-radius: var(--r-ctl) 0 0 var(--r-ctl)
 		&:last-child
-			border-radius: 0 2px 2px 0
+			border-radius: 0 var(--r-ctl) var(--r-ctl) 0
 		& + button
 			border-left: 0
 		&:hover
 			color: var(--ink)
 			background: var(--hover)
 		&.on
-			color: var(--accent-text)
+			color: var(--accent-hot)
 			background: var(--accent-soft)
 			border-color: var(--accent-line)
 		&.on + button
@@ -458,7 +458,7 @@
 		border-radius: 999px
 		cursor: var(--cursor-pointer)
 		&.on
-			color: var(--accent-text)
+			color: var(--accent-hot)
 			background: var(--accent-soft)
 			border-color: var(--accent-line)
 

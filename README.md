@@ -1,10 +1,16 @@
 # MGT2 — Mongoose Traveller for Foundry VTT
 
-An unofficial system that runs Mongoose Publishing's **Traveller** as a campaign rather than as a
-character sheet: the damage chain, group character creation, space combat, trade, jump travel and
-the ship's ledger — in French, English, Spanish and Brazilian Portuguese.
+![A skill check, from the sheet to the chat log](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/motion/hero.webp)
 
-**Requires Foundry VTT v14** (14.366 minimum). Unofficial, and unaffiliated with Mongoose Publishing.
+> **An unofficial system.** Not made by, endorsed by or affiliated with Mongoose Publishing.
+
+**Mongoose Publishing's Traveller run as a campaign, not as a character sheet.** The damage chain,
+group character creation, space combat, fleet battles, trade, jump travel and the ship's ledger —
+one system, four languages, four looks.
+
+**7** Actor types · **18** Item types · **51** optional rules · **4** languages · **4** visual styles · **0** pages copied from the books
+
+**Requires Foundry VTT v14** (14.366 minimum) — [install it in one line](#install).
 
 | | | |
 |---|---|---|
@@ -24,7 +30,70 @@ the ship's ledger — in French, English, Spanish and Brazilian Portuguese.
 
 ---
 
-## A session, as it runs
+## Four looks, one accent
+
+![The same sheet in the four styles](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/motion/styles.webp)
+
+Pick a style, pick an accent, and every window, card and gauge follows. Each player chooses their
+own; nobody's choice changes anybody else's screen.
+
+| | |
+|:---:|:---:|
+| ![Vellum](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/styles/style-vellum.webp) | ![Palimpsest](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/styles/style-palimpsest.webp) |
+| **Vellum** — the printed dossier: flat, ruled, quiet. | **Palimpsest** — hard offset plates and cut corners; nothing is drawn once. |
+| ![Keel](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/styles/style-keel.webp) | ![Aurora](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/styles/style-aurora.webp) |
+| **Keel** — raised keys and sunk wells, lit from above. | **Aurora** — frosted glass over a slow glow of the accent. |
+
+* **One accent recolours everything.** Four palette presets, eleven accents, light, dark or
+  follow-the-system — and every text token clears 4.5:1 contrast in all of them.
+* **Motion you can switch off.** A switch of its own, and the operating system's reduced-motion
+  request is honoured without asking.
+* **Aurora steps down by itself** on a client set to low performance: the glass turns opaque and the
+  loops stop.
+
+---
+
+## Watch it run
+
+**The referee asks the whole crew.**
+
+![A roll request and the answers coming in](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/motion/request.webp)
+
+One demand — skill, characteristic, difficulty, a named DM, and who it goes to. Every Traveller
+answers from their own screen and the card keeps the tally.
+
+**The hit lands, and the sheet follows.**
+
+![Damage offered, chosen and applied](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/motion/damage.webp)
+
+An attack offers its damage in three readings. Whoever was hit picks one; armour, traits and scale
+are taken off, Endurance drops, its DM follows it, and encumbrance follows that.
+
+**Round one, at Medium range.**
+
+![A turret fires in space combat](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/motion/space.webp)
+
+A range band for every pair of ships, the thrust the pilot has to spend, and a station for every
+crew member with the duty it is standing.
+
+**Six Travellers, five terms, one career that went wrong.**
+
+![A term of group character creation](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/motion/chargen.webp)
+
+Creation is a grid of Travellers by terms, played as the book prints it, and interruptible: close
+it, play a session, come back.
+
+**Buy low at Kessari.**
+
+![Speculative trade and the hold manifest](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/motion/trade.webp)
+
+The world's profile is parsed, its trade codes derived, the goods on offer rolled — and the lot
+bought is in the hold manifest before the window closes.
+
+<details>
+<summary><b>Six stills from one session</b> — the same fight, frame by frame</summary>
+
+<br>
 
 **Round one, at Medium range.**
 
@@ -52,10 +121,6 @@ One demand — skill, characteristic, difficulty, a named DM, and who it goes to
 answers from their own screen; the card keeps the tally, and each answer carries a strip back to
 the demand that produced it.
 
----
-
-## Sheets, kit and creation
-
 **Twenty-two skills, two careers, and a programme five weeks into its eight.**
 
 ![The Traveller sheet](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/session/session-sheet.webp)
@@ -81,11 +146,21 @@ come back. Each cell carries the career, the assignment and whether survival was
 it was not, the ejection and the note that says why. The strip underneath is the term itself, ten
 steps in the order the book prints them.
 
+</details>
+
 ---
 
-## What the system does
+## Everything it runs
 
-### At the table
+| At the table | The Travellers | The ship | The world |
+|---|---|---|---|
+| Roll requests | Seven Actor types | Space combat | 51 optional rules |
+| Task chains | Eighteen Item types | Fleet battles | Four languages |
+| The whole damage chain | Group character creation | Voyages and jump | Five compendiums |
+| Play mode and edit mode | Training, ageing, mustering out | Trade and the hold | Four styles, one accent |
+
+<details>
+<summary><b>At the table</b> — requests, chains, damage, play mode</summary>
 
 * **Roll requests.** The referee composes one demand and sends it to the whole roster. Each player
   answers from their own screen, the card counts who is in, who declined and what they scored.
@@ -97,7 +172,10 @@ steps in the order the book prints them.
 * **Play mode and edit mode**, per sheet, so a sheet in play shows what a player needs and nothing
   they can break.
 
-### The Travellers
+</details>
+
+<details>
+<summary><b>The Travellers</b> — seven Actors, eighteen Items, creation as the book prints it</summary>
 
 * **Seven Actor types** — Traveller, NPC, Vehicle, Spacecraft, Robot, World, Stash.
 * **Eighteen Item types** — weapon, armour, ammunition, computer, drug, cargo lot, passage, ship
@@ -108,7 +186,10 @@ steps in the order the book prints them.
   educations, shared tables and species are templates the referee writes.
 * **Training, ageing, benefits and mustering out**, on one log per Traveller.
 
-### The ship
+</details>
+
+<details>
+<summary><b>The ship</b> — combat, fleets, jump, trade</summary>
 
 * **Space combat** with a range band for each pair of ships, thrust allocated by the pilot, and a
   station for every crew member.
@@ -117,7 +198,10 @@ steps in the order the book prints them.
 * **Trade** — parsed Universal World Profile, derived trade codes, speculative trade, stop traffic
   and the hold manifest.
 
-### The world
+</details>
+
+<details>
+<summary><b>The world</b> — optional rules, languages, compendiums, the guide</summary>
 
 * **Fifty-one optional and variant rules** in one settings screen, sorted by domain — psionics,
   wealth, radiation, encumbrance, starvation, vacuum, the jump procedure, fleet battles and design
@@ -132,8 +216,8 @@ steps in the order the book prints them.
   and a Scene. A worked example, not a starter world: every figure in it is invented.
 * **A `?` in the title bar** opens the guide at the window's own page. The guide exists in English
   only for now; the French translation is to come.
-* **One accent recolours everything.** Four palette presets, eleven accents, light, dark or
-  follow-the-system — and every text token clears 4.5:1 contrast in all of them.
+
+</details>
 
 ## What it deliberately does not do
 

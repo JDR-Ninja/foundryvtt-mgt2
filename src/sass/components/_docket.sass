@@ -1,3 +1,5 @@
+@use '../utils/colors'
+
 // The Docket — the GM's compose window. Almost all of it is the kit unchanged: the gutter form from
 // `_dialog.sass` and `.roster` from `_blocks.sass`. The roster is THE ONLY SCROLLER.
 
@@ -333,10 +335,12 @@
 			background: var(--mute)
 
 	.cell.bad
+		@include colors.tinted(var(--danger), 8%)
 		background: color-mix(in oklab, var(--danger) 8%, transparent)
 		.marks i
 			background: var(--danger)
 	.cell.ok
+		@include colors.tinted(var(--good), 8%)
 		background: color-mix(in oklab, var(--good) 8%, transparent)
 		.marks i
 			background: var(--good)

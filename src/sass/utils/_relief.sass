@@ -1,0 +1,40 @@
+@use 'keel'
+@use 'palimpsest'
+@use 'aurora'
+
+// The five surface roles and their tokens. A component opts in with `@extend` and a style dresses each role
+// once, in its own partial; `%row` is dressed by none yet, so its members extend it `!optional`.
+
+.mgt2,
+li.chat-message
+	--r-ctl: 2px
+	--r-panel: 3px
+	--d1: 110ms
+	--d2: 220ms
+	--d3: 460ms
+	--ease: cubic-bezier(.2, .8, .2, 1)
+	--spring: linear(0, .009, .035 2.1%, .141 4.4%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1)
+
+// The operating system's request and the system's own switch both keep the relief and drop the travel.
+@mixin still
+	--d1: 0ms !important
+	--d2: 0ms !important
+	--d3: 0ms !important
+
+body.mgt2-motion-reduced
+	.mgt2,
+	li.chat-message
+		@include still
+
+@media (prefers-reduced-motion: reduce)
+	.mgt2,
+	li.chat-message
+		@include still
+
+// A small control.
+%key
+	border-radius: var(--r-ctl)
+
+// Something recessed that holds a value. A gauge is a well with a panel's corner, and says so.
+%well
+	border-radius: var(--r-ctl)

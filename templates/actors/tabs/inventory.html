@@ -427,14 +427,14 @@
 				<a class="add" data-action="benefitAdd" data-tooltip="{{localize 'MGT2.Chargen.Benefits.Add'}}"><i class="fa-solid fa-plus"></i></a>
 			</div>
 			{{#if entitlements.length}}
-			<table class="rows">
+			<table class="rows fixed">
 				<thead>
 					<tr>
 						<th>{{localize 'MGT2.Chargen.Close.What'}}</th>
-						<th class="c">{{localize 'MGT2.Chargen.Close.Kind'}}</th>
+						<th class="c num">{{localize 'MGT2.Chargen.Close.Kind'}}</th>
 						<th>{{localize 'MGT2.Chargen.Benefits.From'}}</th>
-						<th class="c">{{localize 'MGT2.Chargen.Benefits.State'}}</th>
-						<th></th>
+						<th class="c num">{{localize 'MGT2.Chargen.Benefits.State'}}</th>
+						<th class="acts"></th>
 					</tr>
 				</thead>
 				<tbody>

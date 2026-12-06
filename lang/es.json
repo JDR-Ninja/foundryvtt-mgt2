@@ -286,6 +286,12 @@
         "auto": "Seguir a Foundry",
         "light": "Siempre claro",
         "dark": "Siempre oscuro"
+      },
+      "Style": {
+        "vellum": "Vitela",
+        "palimpsest": "Palimpsesto",
+        "keel": "Quilla",
+        "aurora": "Aurora"
       }
     },
     "Sheet": {
@@ -306,6 +312,10 @@
         "name": "Claro u oscuro",
         "hint": "Cuál de las dos caras de la paleta toman las hojas, los diálogos y las cartas del chat. Por defecto decide el esquema de colores de Foundry, y el chat queda claro como lo dibuja Foundry; los otros dos valores anulan ambos solo para este sistema."
       },
+      "paletteStyle": {
+        "name": "Estilo",
+        "hint": "El relieve y el movimiento con que se visten las hojas, los diálogos y las cartas del chat. Vitela es el expediente plano; Palimpsesto superpone placas recortadas, Quilla eleva sus teclas y hunde sus pozos, Aurora escarcha sus paneles sobre un brillo lento. Un estilo nunca cambia un color."
+      },
       "paletteChrome": {
         "name": "Barra de ventana oscura",
         "hint": "Mantiene la barra de ventana y el lomo del objeto oscuros en ambos fondos. Desactivado, toman el fondo de la propia hoja y esta se lee plana."
@@ -313,6 +323,10 @@
       "paletteCvd": {
         "name": "Estados para daltonismo",
         "hint": "Cambia el par de éxito y fallo por bermellón y azul, que siguen distinguiéndose con deuteranopía. Activarlo mueve un color de acento que chocaría con ellos."
+      },
+      "paletteMotionReduced": {
+        "name": "Movimiento reducido",
+        "hint": "Conserva el relieve del estilo y quita su movimiento: nada se abre, se desliza ni fluye. La preferencia de movimiento reducido del sistema operativo hace lo mismo."
       },
       "campaignDay": {
         "name": "Día de campaña",

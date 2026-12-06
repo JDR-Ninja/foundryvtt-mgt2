@@ -1,3 +1,5 @@
+@use '../utils/relief'
+
 .mgt2 .mgt2-damage-order
 	display: flex
 	flex-direction: column
@@ -12,13 +14,14 @@
 		padding: 0
 		list-style: none
 	li
+		@extend %tile
 		display: grid
 		grid-template-columns: auto auto 1fr auto auto
 		align-items: center
 		gap: 8px
 		padding: 4px 7px
 		border: 1px solid var(--mgt2-editor-border)
-		border-radius: 3px
+		border-radius: var(--r-panel)
 		background: var(--mgt2-bgcolor-form)
 		cursor: grab
 		&::before

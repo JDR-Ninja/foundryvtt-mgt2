@@ -1,0 +1,200 @@
+@use 'colors'
+
+// Keel: raised keys and recessed wells lit from above. Each rule weighs one type selector over the base
+// rule — `body:where(…)`, or `:is(body *)` on a role — so a component's state still wins.
+
+body.mgt2-style-keel
+	--i-ground: 6%
+	--i-ground-d: 0%
+	--i-raised: 0%
+	--i-raised-d: 8%
+	--i-well: 7%
+	--i-well-d: 38%
+	--i-sha: 20%
+	--i-sha-d: 70%
+	--i-hil: 90%
+	--i-hil-d: 8%
+	// The page moved under the text, so the accent and the statuses shift their lightness and the quiet inks move toward the ink.
+	--i-lgt-shift: -0.04
+	--i-lgt-shift-d: 0.04
+	--i-quiet: 6%
+	--i-quiet-d: 6%
+
+// A dark log already stands its cards on the plinth tone, so a raised face would be one lift too many.
+body.mgt2-style-keel.mgt2-ground-dark li.chat-message
+	--raised-rate: 0%
+
+body:where(.mgt2-style-keel) :is(.mgt2, li.chat-message)
+	--r-ctl: 6px
+	--r-panel: 8px
+	--d3: 620ms
+	// A key's lower edge, the plate it is cut from.
+	--keel-plate: color-mix(in oklab, var(--ink) 26%, var(--ground))
+	--keel-lift: inset 0 1px 0 var(--hil), 0 1px 1px var(--sha), 0 6px 12px -6px var(--sha)
+	--keel-sink: inset 0 1px 3px var(--sha), inset 0 0 0 1px var(--rule-soft), 0 1px 0 var(--hil)
+
+@keyframes mgt2-keel-settle
+	from
+		opacity: 0
+		translate: 0 16px
+		scale: 0.97
+
+// A member that is not a control stays put under the pointer.
+$still: ':disabled, :where(.disabled, .inert, .codes.ro .code, .tiles .tile)'
+
+%panel
+	&:is(body *):where(.mgt2-style-keel :is(.mgt2, li.chat-message) *)
+		@include colors.grounded(var(--raised))
+		background-color: var(--raised)
+		border: 1px solid var(--rule)
+		border-radius: var(--r-panel)
+		box-shadow: var(--keel-lift)
+
+%tile
+	&:is(body *):where(.mgt2-style-keel :is(.mgt2, li.chat-message) *)
+		@include colors.grounded(var(--raised))
+		background-color: var(--raised)
+		border: 1px solid var(--rule)
+		border-radius: var(--r-panel)
+		box-shadow: var(--keel-lift)
+
+%key
+	&:is(body *):where(.mgt2-style-keel :is(.mgt2, li.chat-message) *)
+		@include colors.grounded(var(--raised))
+		background-color: var(--raised)
+		box-shadow: inset 0 1px 0 var(--hil), 0 2px 0 var(--keel-plate), 0 5px 8px -4px var(--sha)
+		position: relative
+		isolation: isolate
+		&::after
+			content: ""
+			position: absolute
+			inset: 0
+			z-index: -1
+		transition: transform var(--d1) var(--ease), box-shadow var(--d1) var(--ease), color var(--d1), border-color var(--d1)
+		&:hover:not(#{$still})
+			transform: translateY(-1px)
+			box-shadow: inset 0 1px 0 var(--hil), 0 3px 0 var(--keel-plate), 0 9px 12px -6px var(--sha)
+			&::after
+				inset: 0 0 -2px
+		&:active:not(#{$still})
+			transform: translateY(2px)
+			box-shadow: inset 0 1px 2px var(--sha)
+			transition-duration: calc(var(--d1) / 2)
+			&::after
+				inset: -3px 0 0
+
+%well
+	&:is(body *):where(.mgt2-style-keel :is(.mgt2, li.chat-message) *)
+		@include colors.grounded(var(--well))
+		background-color: var(--well)
+		border-color: var(--edge)
+		box-shadow: var(--keel-sink)
+		&:focus
+			box-shadow: inset 0 1px 3px var(--sha), inset 0 0 0 1px var(--accent-text), 0 1px 0 var(--hil)
+
+// A key on the bare ground keeps its face under the pointer, a filled key keeps its fill, and a card's key its drawn edge.
+body:where(.mgt2-style-keel)
+	.mgt2 :is(.btn, .mgt2-mode):hover
+		background-color: var(--raised)
+	.mgt2 .advance button:not([disabled])
+		background-color: var(--accent-text)
+	.mgt2.card :is(.dline a.dm, .trow .go)
+		box-shadow: inset 0 0 0 1px var(--accent-line), 0 2px 0 var(--keel-plate)
+		&:is(:hover, :focus-visible):not(:disabled)
+			box-shadow: inset 0 0 0 1px var(--accent-text), 0 3px 0 var(--keel-plate)
+
+// The frame takes the style's corner and its cast shadow; the stepped band stays.
+body:where(.mgt2-style-keel) .mgt2.application
+	background-color: var(--ground)
+	border-color: var(--edge)
+	border-radius: 9px
+	box-shadow: 0 2px 0 var(--sha), 0 22px 38px -18px var(--sha)
+	&.mgt2-opening
+		animation: mgt2-keel-settle var(--d3) var(--spring) backwards
+
+	> .window-content
+		@include colors.grounded(var(--ground))
+		background-color: var(--ground)
+
+	// A state that holds is tinted over the paper, as in the default style, not the darker ground.
+	.states label:has(input:checked)
+		background: color-mix(in oklab, var(--danger) 12%, var(--paper))
+		&.warn
+			background: color-mix(in oklab, var(--warn) 14%, var(--paper))
+
+	// The tab strip is a well and the open tab is the key seated in it.
+	nav.horizontal-tabs
+		justify-self: start
+		max-width: calc(100% - 24px)
+		gap: 2px
+		margin: 10px 12px 0
+		padding: 3px
+		border-bottom: 0
+		border-radius: var(--r-ctl)
+		@include colors.grounded(var(--well))
+		background-color: var(--well)
+		box-shadow: var(--keel-sink)
+		a.item
+			padding: 4px 7px
+			border-radius: calc(var(--r-ctl) - 2px)
+			transition: background-color var(--d2) var(--ease), box-shadow var(--d2) var(--ease), color var(--d2)
+			&.active
+				@include colors.grounded(var(--raised))
+				color: var(--ink)
+				background-color: var(--raised)
+				box-shadow: inset 0 -2px 0 var(--accent-text), inset 0 1px 0 var(--hil), 0 1px 2px var(--sha)
+				&::after
+					content: none
+				&.gmtab
+					color: var(--danger)
+					box-shadow: inset 0 -2px 0 var(--danger), inset 0 1px 0 var(--hil), 0 1px 2px var(--sha)
+	// An item sheet's body is already inset, so its strip keeps the body's column.
+	.imain > nav.horizontal-tabs
+		max-width: 100%
+		margin: 10px 0 0
+
+	// A section head's rule is a groove: a shadow line over a light one, the accent cut into its start.
+	.sect
+		border-bottom: 0
+		background: linear-gradient(90deg, var(--accent-text) 0 34px, transparent 34px) left bottom / 100% 2px no-repeat, linear-gradient(180deg, var(--sha) 50%, var(--hil) 50%) left bottom / 100% 2px no-repeat
+
+	.mgt2-footer
+		border-top-color: transparent
+		box-shadow: inset 0 1px 0 var(--hil), 0 -1px 0 var(--sha)
+
+	// The traveller's header and characteristics rail, and the NPC, vehicle, ship and robot sheets built on it.
+	&.character
+		// The header and the rail sit on the ground; their rules become grooves.
+		.mgt2-header,
+		.mgt2-chars
+			border-color: transparent
+		// An image paints no inset shadow, so the sunk edge is a border with a shadow line above and a highlight below.
+		.mgt2-header .portrait
+			border-color: var(--edge)
+			border-radius: var(--r-ctl)
+			background-clip: padding-box
+			box-shadow: 0 -1px 0 var(--sha), 0 1px 0 var(--hil)
+
+		.mgt2-chars
+			gap: 6px
+		.grp
+			border-bottom: 0
+		.char-list
+			gap: 5px
+			@container sheet (min-width: 641px)
+				display: flex
+				flex-direction: column
+		.char
+			padding: 6px 9px
+			&:last-of-type
+				border-bottom: 1px solid var(--rule)
+		.char .g
+			height: 7px
+			padding: 2px
+			i
+				border-radius: calc(var(--r-ctl) / 2)
+				mask-image: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px)
+				transition: width 700ms steps(9, end)
+
+	.block
+		padding: 10px 12px 12px

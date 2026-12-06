@@ -1,0 +1,267 @@
+@use 'colors'
+
+// Aurora: frosted panels over a slow accent glow, lit by the pointer. Each rule weighs one type selector
+// over the base, as Keel's do; `mgt2-lowfx` (core's low performance mode) takes the opaque fallback.
+
+body.mgt2-style-aurora
+	--i-ground: 6%
+	--i-ground-d: 0%
+	--i-raised: 0%
+	--i-raised-d: 8%
+	--i-well: 7%
+	--i-well-d: 38%
+	--i-sha: 20%
+	--i-sha-d: 70%
+	--i-hil: 90%
+	--i-hil-d: 8%
+	--i-lgt-shift: -0.1
+	--i-lgt-shift-d: 0.1
+	--i-quiet: 16%
+	--i-quiet-d: 16%
+
+body.mgt2-style-aurora.mgt2-ground-dark li.chat-message
+	--raised-rate: 0%
+
+@property --mgt2-lit
+	syntax: "<number>"
+	inherits: false
+	initial-value: 0
+
+body:where(.mgt2-style-aurora) :is(.mgt2, li.chat-message)
+	--r-ctl: 7px
+	--r-panel: 11px
+	--a-glass: color-mix(in oklab, var(--raised) 72%, transparent)
+	--a-blur: blur(14px) saturate(1.4)
+	--a-glow: color-mix(in oklab, var(--accent-text) 16%, transparent)
+	--a-glow-2: color-mix(in oklab, var(--accent-text) 10%, transparent)
+	--a-live: 0 0 16px -5px var(--accent-text)
+
+body:where(.mgt2-style-aurora.mgt2-lowfx) :is(.mgt2, li.chat-message)
+	--a-glass: var(--raised)
+	--a-blur: none
+
+@keyframes mgt2-aurora-power
+	from
+		opacity: 0
+		scale: 0.97
+
+@keyframes mgt2-aurora-drift
+	from
+		background-position: 0% 0%, 100% 100%, 0 -10px
+	to
+		background-position: 40% 30%, 60% 70%, 0 -10px
+
+@keyframes mgt2-aurora-scan
+	from
+		background-position: 0% 0%, 100% 100%, 0 0
+	to
+		background-position: 0% 0%, 100% 100%, 0 100%
+
+@keyframes mgt2-aurora-flow
+	to
+		background-position: -200% 0
+
+@keyframes mgt2-aurora-sheen
+	0%, 60%
+		translate: -120% 0
+	100%
+		translate: 320% 0
+
+// A member that is not a control stays put under the pointer.
+$still: ':disabled, :where(.disabled, .inert, .codes.ro .code, .tiles .tile)'
+
+// The pointer's light: one listener writes `--mx`/`--my` on each lit box under the pointer, in its own pixels.
+@mixin lit
+	--mgt2-lit: 1
+	position: relative
+	isolation: isolate
+	&::before
+		content: ""
+		position: absolute
+		inset: 0
+		z-index: -1
+		pointer-events: none
+		border-radius: inherit
+		background: radial-gradient(150px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent 70%)
+		opacity: 0
+		transition: opacity var(--d3)
+	&:hover::before
+		opacity: 1
+
+// `::after` squares the round corners off from the border out, and stretches back over the place a box
+// that rises or shrinks leaves, so the pointer stays on it.
+@mixin rise($up, $press)
+	position: relative
+	isolation: isolate
+	&::after
+		content: ""
+		position: absolute
+		inset: -1px
+		z-index: -1
+	&:hover:not(#{$still})
+		translate: 0 calc(-1 * #{$up})
+		&::after
+			inset: -1px -1px calc(-1px - #{$up})
+	&:active:not(#{$still})
+		translate: 0
+		scale: $press
+		transition-duration: calc(var(--d1) / 2)
+		&::after
+			inset: calc(-1px - 2.5%)
+
+$unlit: '.mgt2-mode, .mgt2-damage-order li'
+
+%panel
+	&:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *)
+		@include colors.grounded(var(--raised))
+		background-color: var(--raised)
+		border: 1px solid var(--rule-soft)
+		border-radius: var(--r-panel)
+		box-shadow: inset 0 1px 0 var(--hil), 0 12px 26px -16px var(--sha)
+	&:is(body *):where(.mgt2-style-aurora .mgt2.application *)
+		@include lit
+		background-color: var(--a-glass)
+		backdrop-filter: var(--a-blur)
+
+%tile
+	&:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *)
+		@include colors.grounded(var(--raised))
+		@include rise(2px, 0.98)
+		background-color: var(--raised)
+		border: 1px solid var(--rule-soft)
+		border-radius: var(--r-panel)
+		box-shadow: inset 0 1px 0 var(--hil), 0 8px 18px -12px var(--sha)
+		transition: translate var(--d2) var(--ease), scale var(--d2) var(--ease), border-color var(--d2), box-shadow var(--d2), color var(--d1)
+		&:hover:not(#{$still})
+			border-color: var(--accent-line)
+			box-shadow: inset 0 1px 0 var(--hil), 0 14px 24px -14px var(--sha), 0 0 22px -8px var(--accent-line)
+	&:is(body *):where(.mgt2-style-aurora .mgt2.application *):not(#{$unlit})
+		@include lit
+		background-color: var(--a-glass)
+		backdrop-filter: var(--a-blur)
+
+%key
+	&:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *)
+		@include colors.grounded(var(--raised))
+		@include rise(1px, 0.96)
+		background-color: var(--raised)
+		border-radius: 999px
+		box-shadow: inset 0 1px 0 var(--hil)
+		transition: translate var(--d1) var(--ease), scale var(--d1) var(--ease), box-shadow var(--d2), color var(--d1), border-color var(--d1)
+		&:hover:not(#{$still})
+			box-shadow: inset 0 1px 0 var(--hil), 0 0 18px -6px var(--accent-text)
+
+%well
+	&:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *)
+		@include colors.grounded(var(--well))
+		background-color: var(--well)
+		box-shadow: inset 0 1px 2px var(--sha)
+		transition: box-shadow var(--d2)
+		&:focus
+			box-shadow: inset 0 1px 2px var(--sha), 0 0 0 2px var(--accent-soft), 0 0 18px -8px var(--accent-text)
+
+%row
+	&:is(body *):where(.mgt2-style-aurora .mgt2 *)
+		> :first-child
+			transition: box-shadow var(--d2) var(--ease)
+		&:hover > :first-child
+			box-shadow: inset 2px 0 0 var(--accent-text), -4px 0 10px -6px var(--accent-text)
+
+body:where(.mgt2-style-aurora)
+	// A key on the bare ground keeps its face under the pointer, a filled key keeps its fill, and a card's key its drawn edge.
+	.mgt2 :is(.btn, .mgt2-mode):hover
+		background-color: var(--raised)
+	.mgt2 .advance button:not([disabled])
+		background-color: var(--accent-text)
+	.mgt2.card :is(.dline a.dm, .trow .go)
+		box-shadow: inset 0 0 0 1px var(--accent-line), inset 0 1px 0 var(--hil)
+		&:is(:hover, :focus-visible):not(:disabled)
+			box-shadow: inset 0 0 0 1px var(--accent-text), 0 0 18px -6px var(--accent-text)
+
+	// What is live glows: the hot and roll keys, the open tab, a gauge's fill.
+	.mgt2 :is(.btn.hot, .btn-roll, .code.hot):not(:disabled)
+		box-shadow: inset 0 1px 0 var(--hil), var(--a-live)
+
+	.mgt2.application
+		background-color: var(--ground)
+		border-color: var(--rule)
+		border-radius: 14px
+		box-shadow: inset 0 1px 0 var(--hil), 0 30px 56px -26px var(--sha), 0 0 64px -26px var(--accent-line)
+		&.mgt2-opening
+			animation: mgt2-aurora-power var(--d3) var(--ease) backwards
+
+		// The glow the glass sits over, and once the power-up's scan line: gradients only, moved by their position.
+		> .window-content
+			@include colors.grounded(var(--ground))
+			background-color: var(--ground)
+			background-image: radial-gradient(38% 32% at 50% 50%, var(--a-glow), transparent 70%), radial-gradient(34% 30% at 50% 50%, var(--a-glow-2), transparent 70%), linear-gradient(transparent calc(50% - 1px), var(--accent-line) 0 calc(50% + 1px), transparent 0)
+			background-size: 160% 160%, 160% 160%, 100% 8px
+			background-position: 0% 0%, 100% 100%, 0 -10px
+			background-repeat: no-repeat
+			animation: mgt2-aurora-drift 18s ease-in-out infinite alternate
+		&.mgt2-opening > .window-content
+			animation: mgt2-aurora-scan 900ms ease-in 120ms backwards
+
+		&::after
+			background: linear-gradient(90deg, var(--accent-text), var(--accent-hot) 25%, var(--accent-text) 50%, var(--accent-hot) 75%, var(--accent-text)) 0 0 / 200% 100%
+			animation: mgt2-aurora-flow 7s linear infinite
+
+		.states label:has(input:checked)
+			background: color-mix(in oklab, var(--danger) 12%, var(--paper))
+			&.warn
+				background: color-mix(in oklab, var(--warn) 14%, var(--paper))
+
+		nav.horizontal-tabs a.item.active
+			box-shadow: 0 8px 14px -10px var(--accent-text)
+			&.gmtab
+				box-shadow: 0 8px 14px -10px var(--danger)
+
+		.block
+			padding: 10px 12px 12px
+		&.character .char:last-of-type
+			border-bottom: 1px solid var(--rule-soft)
+
+		.sect
+			border-bottom-color: transparent
+			background: linear-gradient(90deg, var(--accent-text), transparent) left bottom / 100% 1px no-repeat
+
+		:is(.gauge > i, .gauge .bar > i, .g > i)
+			position: relative
+		:is(.gauge > i, .gauge .bar > i, .g > i, .track .fill)
+			overflow: hidden
+			&::after
+				content: ""
+				position: absolute
+				inset: 0
+				width: 40%
+				background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--paper) 55%, transparent), transparent)
+				animation: mgt2-aurora-sheen 3.6s ease-in-out infinite
+
+	// The loops stop under low performance, under either reduced-motion path, and in a minimised window;
+	// the sheen is hidden only by its own motion, so it goes with it.
+	&:is(.mgt2-lowfx, .mgt2-motion-reduced) .mgt2.application,
+	.mgt2.application.minimized
+		&, > .window-content, &::after, :is(.gauge > i, .gauge .bar > i, .g > i, .track .fill)::after
+			animation: none
+	&:is(.mgt2-lowfx, .mgt2-motion-reduced) .mgt2.application :is(.gauge > i, .gauge .bar > i, .g > i, .track .fill)::after
+		content: none
+
+	.mgt2.card
+		border-radius: var(--r-panel)
+
+	// A status tint on the bare ground would let the glow through, and a fade would let it show through the text.
+	.mgt2 .lockpill.shut
+		background: color-mix(in oklab, var(--danger) 12%, var(--ground))
+	.mgt2 .readout .odds.assumed
+		opacity: 1
+		svg
+			opacity: 0.6
+		b
+			color: var(--mute)
+
+@media (prefers-reduced-motion: reduce)
+	body:where(.mgt2-style-aurora) .mgt2.application
+		&, > .window-content, &.mgt2-opening > .window-content, &::after, :is(.gauge > i, .gauge .bar > i, .g > i, .track .fill)::after
+			animation: none
+		:is(.gauge > i, .gauge .bar > i, .g > i, .track .fill)::after
+			content: none

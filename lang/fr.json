@@ -286,6 +286,12 @@
         "auto": "Suivre Foundry",
         "light": "Toujours clair",
         "dark": "Toujours sombre"
+      },
+      "Style": {
+        "vellum": "Vélin",
+        "palimpsest": "Palimpseste",
+        "keel": "Carène",
+        "aurora": "Aurore"
       }
     },
     "Sheet": {
@@ -306,6 +312,10 @@
         "name": "Clair ou sombre",
         "hint": "Lequel des deux visages de la palette prennent les feuilles, les fenêtres et les cartes de la discussion. Par défaut, le schéma de couleurs de Foundry décide et la discussion reste claire, comme Foundry la dessine ; les deux autres valeurs les remplacent pour ce système seulement."
       },
+      "paletteStyle": {
+        "name": "Style",
+        "hint": "Le relief et le mouvement dont se parent les feuilles, les fenêtres et les cartes de la discussion. Vélin est le dossier à plat ; Palimpseste superpose des plaques découpées, Carène relève ses touches et creuse ses puits, Aurore givre ses panneaux sur une lueur lente. Un style ne change jamais une couleur."
+      },
       "paletteChrome": {
         "name": "Bandeau de fenêtre sombre",
         "hint": "Garde le bandeau de fenêtre et la tranche des objets sombres sur les deux fonds. Désactivé, ils prennent le fond de la feuille et celle-ci se lit à plat."
@@ -313,6 +323,10 @@
       "paletteCvd": {
         "name": "Statuts adaptés au daltonisme",
         "hint": "Remplace la paire réussite/échec par le vermillon et le bleu, qui restent distincts en deutéranopie. L'activer déplace une couleur d'accent qui entrerait en collision avec eux."
+      },
+      "paletteMotionReduced": {
+        "name": "Mouvement réduit",
+        "hint": "Garde le relief du style et retire son mouvement : rien ne s'ouvre, ne glisse ni ne s'écoule. La demande de mouvement réduit du système d'exploitation fait de même."
       },
       "campaignDay": {
         "name": "Jour de campagne",

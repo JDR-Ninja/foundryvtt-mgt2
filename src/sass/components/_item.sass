@@ -1,3 +1,6 @@
+@use '../utils/colors'
+@use '../utils/relief'
+
 // The item screen's own skeleton. The palette is _colors.sass and the primitives — .block, .sect,
 // .grid, .codes, table.rows — are _blocks.sass; what is below is the spine, the identity header,
 // the roll line and the two blocks that exist only here.
@@ -285,7 +288,7 @@
 	color: var(--accent-text)
 	background: none
 	border: 1px solid var(--accent-line)
-	border-radius: 2px
+	@extend %key
 	cursor: var(--cursor-pointer)
 	&:hover
 		color: var(--accent-hot)
@@ -427,14 +430,16 @@
 	gap: 8px
 
 .mgt2 .plate
+	@extend %panel
 	display: flex
 	flex-direction: column
 	gap: 3px
 	min-width: 0
 	padding: 6px 10px 8px
+	@include colors.tinted(var(--ink), var(--i-hover))
 	background: var(--hover)
 	border: 1px solid var(--rule-soft)
-	border-radius: 3px
+	border-radius: var(--r-panel)
 	b
 		font-family: var(--cond)
 		font-size: 21px
@@ -631,7 +636,8 @@
 	height: 6px
 	margin-top: 2px
 	background: var(--track)
-	border-radius: 3px
+	@extend %well
+	border-radius: var(--r-panel)
 	overflow: hidden
 	i
 		display: block
@@ -745,7 +751,7 @@
 		border: 1px solid var(--rule)
 		border-radius: 999px
 		&.accent
-			color: var(--accent-text)
+			color: var(--accent-hot)
 			background: var(--accent-soft)
 			border-color: var(--accent-line)
 		&.good
@@ -827,7 +833,7 @@
 				margin: 0
 				accent-color: var(--accent-text)
 			&:has(input:checked)
-				color: var(--accent-text)
+				color: var(--accent-hot)
 				background: var(--accent-soft)
 				border-color: var(--accent-line)
 
@@ -846,14 +852,16 @@
 	grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr))
 	gap: 6px
 	.tile
+		@extend %tile
 		display: flex
 		flex-direction: column
 		align-items: center
 		gap: 1px
 		padding: 6px 4px 5px
+		@include colors.tinted(var(--ink), var(--i-hover))
 		background: var(--hover)
 		border: 1px solid var(--rule-soft)
-		border-radius: 3px
+		border-radius: var(--r-panel)
 		cursor: help
 		&.sexed
 			border-style: dashed
@@ -1102,7 +1110,7 @@
 		display: none
 	&:has(:checked),
 	&.on
-		color: var(--accent-text)
+		color: var(--accent-hot)
 		background: var(--accent-soft)
 		border-color: var(--accent-line)
 		.fa-circle

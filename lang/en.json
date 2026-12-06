@@ -286,6 +286,12 @@
         "auto": "Follow Foundry",
         "light": "Always light",
         "dark": "Always dark"
+      },
+      "Style": {
+        "vellum": "Vellum",
+        "palimpsest": "Palimpsest",
+        "keel": "Keel",
+        "aurora": "Aurora"
       }
     },
     "Sheet": {
@@ -306,6 +312,10 @@
         "name": "Light or dark",
         "hint": "Which of the palette's two faces the sheets, dialogs and chat cards take. By default Foundry's own colour scheme decides, and the chat stays light as Foundry draws it; the other two values overrule both for this system alone."
       },
+      "paletteStyle": {
+        "name": "Style",
+        "hint": "The relief and motion the sheets, dialogs and chat cards are dressed in. Vellum is the flat dossier; Palimpsest stacks cut plates, Keel raises its keys and sinks its wells, Aurora frosts its panels over a slow glow. A style never changes a colour."
+      },
       "paletteChrome": {
         "name": "Dark window bar",
         "hint": "Keeps the window bar and the item spine dark on both grounds. Off, they take the sheet's own ground and the sheet reads flat."
@@ -313,6 +323,10 @@
       "paletteCvd": {
         "name": "Colour-blind statuses",
         "hint": "Swaps the success and failure pair for vermillion and blue, which stay apart under deuteranopia. Turning it on moves an accent colour that would collide with them."
+      },
+      "paletteMotionReduced": {
+        "name": "Reduced motion",
+        "hint": "Keeps a style's relief and drops its movement: nothing opens, slides or flows. The operating system's own reduced-motion request does the same."
       },
       "campaignDay": {
         "name": "Campaign day",

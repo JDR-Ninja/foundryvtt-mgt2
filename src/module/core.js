@@ -88,9 +88,10 @@ import { registerCardHooks, wireCard } from "./chat-cards.js";
 import { registerDamageTrayHooks } from "./damage-tray.js";
 import { migrateWorld } from "./migration.js";
 
-import { applyChatGround, applyPalette, groundWindow, migrateDarkPreset, migrateLegacyTheme,
+import { applyChatGround, applyPalette, groundWindow, markFirstRender, migrateDarkPreset, migrateLegacyTheme,
   registerSettings, wirePalettePickers } from "./settings.js";
 import { applyGuideButton } from "./guide.js";
+import { carryGauges } from "./motion.js";
 
 function registerHandlebarsHelpers() {
   Handlebars.registerHelper('showDM', dm => (typeof dm === "string") ? dm : MGT2Helper.signed(dm));
@@ -500,6 +501,12 @@ Hooks.once("init", async function () {
 
   Hooks.on("renderSettingsConfig", wirePalettePickers);
   Hooks.on("renderApplicationV2", (app, element) => groundWindow(element));
+  Hooks.on("renderApplicationV2", markFirstRender);
+  Hooks.on("renderApplicationV2", carryGauges);
+  Hooks.on("clientSettingChanged", key => {
+    if ( ["core.performanceMode", "core.experimental"].includes(key) ) applyPalette();
+  });
+  Hooks.once("ready", () => applyPalette());
 
   // Core re-pins the log light whenever it draws it, so the ground goes back on after every render.
   Hooks.on("renderChatLog", () => applyChatGround());

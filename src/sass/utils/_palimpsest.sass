@@ -1,0 +1,246 @@
+@use 'colors'
+
+// Palimpsest: nothing is drawn once. A face over a second plate, hard and unblurred, the corner cut on
+// what is clicked; each rule weighs one type selector over the base, as Keel's do.
+
+body.mgt2-style-palimpsest
+	--i-ground: 6%
+	--i-ground-d: 0%
+	--i-raised: 0%
+	--i-raised-d: 8%
+	--i-well: 7%
+	--i-well-d: 38%
+	--i-sha: 20%
+	--i-sha-d: 70%
+	--i-hil: 90%
+	--i-hil-d: 8%
+	--i-lgt-shift: -0.04
+	--i-lgt-shift-d: 0.04
+	--i-quiet: 6%
+	--i-quiet-d: 6%
+
+body.mgt2-style-palimpsest.mgt2-ground-dark li.chat-message
+	--raised-rate: 0%
+
+body:where(.mgt2-style-palimpsest) :is(.mgt2, li.chat-message)
+	--p-plate: color-mix(in oklab, var(--ink) 26%, var(--ground))
+	--p-face: var(--raised)
+	--p-tint: transparent
+
+@keyframes mgt2-palimpsest-deal
+	from
+		opacity: 0
+		translate: -10px 10px
+
+@keyframes mgt2-palimpsest-draw
+	from
+		scale: 0 1
+
+// A member that is not a control stays put under the pointer.
+$still: ':disabled, :where(.disabled, .inert, .codes.ro .code, .tiles .tile)'
+
+// The face slides off its plate under the pointer and lands flush when pressed. The face moves and the
+// box does not shrink: `::after` stretches back over the place it left, so the pointer never falls off.
+@mixin lift($up, $down)
+	position: relative
+	&::after
+		content: ""
+		position: absolute
+		inset: 0
+		z-index: -1
+	&:hover:not(#{$still})
+		translate: calc(-1 * #{$up}) calc(-1 * #{$up})
+		&::after
+			inset: 0 calc(-1px - #{$up}) calc(-1px - #{$up}) 0
+	&:active:not(#{$still})
+		translate: $down $down
+		transition-duration: calc(var(--d1) / 2)
+		&::after
+			inset: calc(-1px - #{$down}) 0 0 calc(-1px - #{$down})
+
+@mixin cut($cut, $off, $up)
+	isolation: isolate
+	background: none
+	border-image: linear-gradient(transparent 0 0) 1
+	filter: drop-shadow($off $off 0 var(--p-plate))
+	transition: translate var(--d2) var(--ease), filter var(--d2) var(--ease), color var(--d1)
+	&::before
+		content: ""
+		position: absolute
+		inset: -1px
+		z-index: -1
+		pointer-events: none
+		border: inherit
+		border-radius: 0
+		background: linear-gradient(225deg, transparent calc(#{$cut} * 0.7071), color-mix(in oklab, currentColor 45%, transparent) 0 calc(#{$cut} * 0.7071 + 1px), transparent 0) border-box, linear-gradient(var(--p-tint), var(--p-tint)), var(--p-face)
+		clip-path: polygon(0 0, calc(100% - #{$cut}) 0, 100% #{$cut}, 100% 100%, 0 100%)
+	&:hover:not(#{$still})
+		filter: drop-shadow(calc(#{$off} + 2 * #{$up}) calc(#{$off} + 2 * #{$up}) 0 var(--accent-line))
+	&:active:not(#{$still})
+		filter: drop-shadow(0 0 0 var(--p-plate))
+		transition-duration: calc(var(--d1) / 2)
+
+// The log scrolls, so a member there takes a square plate and never a filter.
+@mixin plate($off, $up)
+	--p-flat: linear-gradient(var(--p-tint), var(--p-tint)), var(--p-face)
+	isolation: isolate
+	background: var(--p-flat)
+	box-shadow: $off $off 0 var(--p-plate)
+	transition: translate var(--d2) var(--ease), box-shadow var(--d2) var(--ease), color var(--d1)
+	&:hover:not(#{$still})
+		box-shadow: calc(#{$off} + 2 * #{$up}) calc(#{$off} + 2 * #{$up}) 0 var(--accent-line)
+	&:active:not(#{$still})
+		box-shadow: 0 0 0 var(--p-plate)
+		transition-duration: calc(var(--d1) / 2)
+
+%panel
+	&:is(body *):where(.mgt2-style-palimpsest :is(.mgt2, li.chat-message) *)
+		@include colors.grounded(var(--raised))
+		background-color: var(--raised)
+		border: 1px solid var(--rule)
+		box-shadow: 4px 4px 0 var(--p-plate)
+	&:is(body *):where(.mgt2-style-palimpsest .mgt2-opening *)
+		animation: mgt2-palimpsest-deal var(--d3) var(--ease) backwards
+		@for $i from 2 through 6
+			&:nth-child(#{$i})
+				animation-delay: calc(var(--d3) * #{($i - 1) * 0.1})
+
+$uncut: '.mgt2-mode, .mgt2-damage-order li, .dline a.dm, .trow .go'
+
+%tile
+	&:is(body *):where(.mgt2-style-palimpsest :is(.mgt2, li.chat-message) *)
+		@include colors.grounded(var(--raised))
+		@include lift(2px, 3px)
+		border: 1px solid var(--rule)
+		&:not(#{$uncut})
+			&:where(:not(li.chat-message *))
+				@include cut(8px, 4px, 2px)
+			&:where(li.chat-message *)
+				@include plate(4px, 2px)
+
+%key
+	&:is(body *):where(.mgt2-style-palimpsest :is(.mgt2, li.chat-message) *)
+		@include colors.grounded(var(--raised))
+		@include lift(1px, 2px)
+		&:not(#{$uncut})
+			&:where(:not(li.chat-message *))
+				@include cut(5px, 2px, 1px)
+			&:where(li.chat-message *)
+				@include plate(2px, 1px)
+
+%well
+	&:is(body *):where(.mgt2-style-palimpsest :is(.mgt2, li.chat-message) *)
+		@include colors.grounded(var(--well))
+		background-color: var(--well)
+		box-shadow: inset 2px 2px 0 var(--rule)
+		&:focus
+			box-shadow: inset 2px 2px 0 var(--rule), 2px 2px 0 var(--accent-line)
+
+%row
+	&:is(body *):where(.mgt2-style-palimpsest .mgt2 *)
+		> :first-child
+			transition: box-shadow var(--d2) var(--ease)
+		&:hover > :first-child
+			box-shadow: inset 3px 0 0 var(--accent-text)
+
+// The members that already own a pseudo-element, or draw their edge as a shadow, keep a square plate.
+body:where(.mgt2-style-palimpsest)
+	.mgt2 .window-header .mgt2-mode,
+	.mgt2 .mgt2-damage-order li
+		box-shadow: 2px 2px 0 var(--p-plate)
+		transition: translate var(--d2) var(--ease), box-shadow var(--d2) var(--ease), color var(--d1), border-color var(--d1)
+		&:hover
+			box-shadow: 4px 4px 0 var(--accent-line)
+		&:active
+			box-shadow: 0 0 0 var(--p-plate)
+	.mgt2 .mgt2-damage-order li
+		background: var(--raised)
+	.mgt2.card :is(.dline a.dm, .trow .go)
+		background: var(--raised)
+		box-shadow: inset 0 0 0 1px var(--accent-line), 2px 2px 0 var(--p-plate)
+		transition: translate var(--d2) var(--ease), box-shadow var(--d2) var(--ease), color var(--d1)
+		&:is(:hover, :focus-visible)
+			background: color-mix(in oklab, var(--accent-text) 13%, var(--raised))
+			box-shadow: inset 0 0 0 1px var(--accent-text), 3px 3px 0 var(--accent-line)
+		&:active
+			box-shadow: inset 0 0 0 1px var(--accent-text), 0 0 0 var(--p-plate)
+
+	// A face that holds a fill or a tint takes it from the face, never from the box under the cut.
+	.mgt2 .tiles .tile
+		@include colors.tinted(var(--ink), var(--i-hover), var(--raised))
+		--p-tint: var(--hover)
+	.mgt2 :is(.btn.hot, .btn-roll):hover:not(:disabled)
+		--p-tint: var(--accent-soft)
+		background: var(--p-flat, none)
+	.mgt2 .advance button:not([disabled]),
+	.mgt2-prompt .form-footer button[data-action="submit"]
+		--p-face: var(--accent-text)
+		background: var(--p-flat, none)
+		&:hover
+			--p-face: var(--accent-hot)
+			background: var(--p-flat, none)
+
+	// A card's cut is its message's silhouette: the plate is a hard shadow the same cut leaves standing.
+	li.chat-message
+		box-shadow: 4px 4px 0 var(--p-plate)
+		clip-path: polygon(0 0, calc(100% - var(--cham)) 0, calc(100% + 4px) calc(var(--cham) + 4px), calc(100% + 4px) calc(100% + 4px), calc(var(--cham) + 4px) calc(100% + 4px), 0 calc(100% - var(--cham)))
+	.mgt2.card
+		border: 0
+		box-shadow: none
+		animation: none
+
+	.mgt2.application
+		background-color: var(--ground)
+		box-shadow: 8px 8px 0 var(--sha)
+		&.mgt2-opening
+			animation: mgt2-palimpsest-deal var(--d3) var(--ease) backwards
+
+		> .window-content
+			@include colors.grounded(var(--ground))
+			background-color: var(--ground)
+
+		.states label:has(input:checked)
+			background: color-mix(in oklab, var(--danger) 12%, var(--paper))
+			&.warn
+				background: color-mix(in oklab, var(--warn) 14%, var(--paper))
+
+		nav.horizontal-tabs a.item.active::after
+			border-bottom-width: 3px
+			clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 100%, 0 100%)
+
+		// A section rule is drawn in once, on the first render.
+		.sect
+			position: relative
+			border-bottom-color: transparent
+			&::after
+				content: ""
+				position: absolute
+				inset: auto 0 -1px
+				height: 1px
+				background: var(--rule)
+				transform-origin: left
+		&.mgt2-opening .sect::after
+			animation: mgt2-palimpsest-draw var(--d3) var(--ease) calc(var(--d3) * 0.26) backwards
+
+		&.character
+			.mgt2-header,
+			.mgt2-chars
+				border-color: transparent
+			.mgt2-chars
+				gap: 6px
+			.grp
+				border-bottom: 0
+			.char-list
+				gap: 7px
+				padding: 0 4px 4px 0
+				@container sheet (min-width: 641px)
+					display: flex
+					flex-direction: column
+			.char
+				padding: 6px 9px
+				&:last-of-type
+					border-bottom: 1px solid var(--rule)
+			.char .g i
+				box-shadow: inset -2px 0 0 var(--accent-text)
+		.block
+			padding: 10px 12px 12px

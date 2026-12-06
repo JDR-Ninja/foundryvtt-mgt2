@@ -1,3 +1,5 @@
+@use '../utils/relief'
+
 // The voyage screen. The statline, the fuel budget, the world code rows, the roster and the
 // segmented control are the kit unchanged, and what is here is the window skeleton plus the two
 // things this screen owns — the leg and the queue.
@@ -191,7 +193,7 @@
 		gap: 5px
 		padding: 1px 7px 2px
 		border: 1px solid var(--rule)
-		border-radius: 2px
+		border-radius: var(--r-ctl)
 		background: var(--paper)
 		font-family: var(--cond)
 		font-size: 10.5px
@@ -237,7 +239,7 @@
 		height: auto
 		padding: 5px 12px 6px
 		border: 1px solid var(--accent-text)
-		border-radius: 2px
+		@extend %key
 		background: var(--accent-text)
 		font: inherit
 		font-family: var(--cond)
@@ -315,7 +317,7 @@
 	.dm
 		padding: 0 4px 1px
 		border: 1px solid var(--rule-soft)
-		border-radius: 2px
+		border-radius: var(--r-ctl)
 		font-family: var(--mono)
 		font-size: 9.5px
 		color: var(--mute)
@@ -376,7 +378,7 @@
 		.v
 			padding: 1px 7px 2px
 			border: 1px solid var(--rule)
-			border-radius: 2px
+			border-radius: var(--r-ctl)
 			font-family: var(--cond)
 			font-size: 10px
 			font-weight: 700
@@ -416,7 +418,7 @@
 			margin-left: 5px
 			padding: 0 4px 1px
 			border: 1px solid var(--rule-soft)
-			border-radius: 2px
+			border-radius: var(--r-ctl)
 			font-size: 9.5px
 			color: var(--mute)
 		.chip.bad

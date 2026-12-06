@@ -286,6 +286,12 @@
         "auto": "Seguir o Foundry",
         "light": "Sempre claro",
         "dark": "Sempre escuro"
+      },
+      "Style": {
+        "vellum": "Velino",
+        "palimpsest": "Palimpsesto",
+        "keel": "Quilha",
+        "aurora": "Aurora"
       }
     },
     "Sheet": {
@@ -306,6 +312,10 @@
         "name": "Claro ou escuro",
         "hint": "Qual das duas faces da paleta as fichas, os diálogos e os cartões do chat assumem. Por padrão decide o esquema de cores do próprio Foundry, e o chat fica claro como o Foundry o desenha; os outros dois valores sobrepõem ambos apenas para este sistema."
       },
+      "paletteStyle": {
+        "name": "Estilo",
+        "hint": "O relevo e o movimento com que se vestem as fichas, os diálogos e os cartões do chat. Velino é o dossiê plano; Palimpsesto sobrepõe placas recortadas, Quilha ergue suas teclas e afunda seus poços, Aurora congela seus painéis sobre um brilho lento. Um estilo nunca muda uma cor."
+      },
       "paletteChrome": {
         "name": "Barra de janela escura",
         "hint": "Mantém a barra de janela e a lombada do item escuras nos dois fundos. Desligado, elas assumem o fundo da própria ficha e ela fica plana."
@@ -313,6 +323,10 @@
       "paletteCvd": {
         "name": "Estados para daltonismo",
         "hint": "Troca o par de sucesso e falha por vermelhão e azul, que continuam distintos na deuteranopia. Ligá-lo move uma cor de destaque que colidiria com eles."
+      },
+      "paletteMotionReduced": {
+        "name": "Movimento reduzido",
+        "hint": "Mantém o relevo do estilo e remove seu movimento: nada se abre, desliza ou flui. A preferência de movimento reduzido do sistema operacional faz o mesmo."
       },
       "campaignDay": {
         "name": "Dia de campanha",

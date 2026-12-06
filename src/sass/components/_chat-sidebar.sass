@@ -1,3 +1,5 @@
+@use '../utils/relief'
+
 // The chat log: the frame every message takes, the band, and the bodies each message type fills
 // them with. The frame is not the system's cards alone — core dresses what it draws in parchment,
 // and one line of talk in it beside a card was two languages in one column.
@@ -292,6 +294,7 @@ li.chat-message
 					background: none
 
 .mgt2.card
+	@extend %panel
 	font-family: var(--body)
 	font-size: 14px
 	color: var(--ink)
@@ -350,7 +353,7 @@ li.chat-message
 		font-weight: 600
 		letter-spacing: 0.14em
 		text-transform: uppercase
-		color: var(--accent-text)
+		color: var(--accent-hot)
 		background: var(--accent-soft)
 		border-bottom: 1px solid var(--rule-soft)
 		i
@@ -515,7 +518,7 @@ li.chat-message
 			&:hover
 				background: var(--hover)
 			&.on
-				color: var(--accent-text)
+				color: var(--accent-hot)
 				background: var(--accent-soft)
 				border-color: var(--accent-line)
 
@@ -636,11 +639,13 @@ li.chat-message
 				background: var(--paper)
 				clip-path: polygon(0 0, 100% 0, 100% 100%, calc(var(--cut) - 0.6px) 100%, 0 calc(100% - var(--cut) + 0.6px))
 			&:hover
+				color: var(--accent-hot)
 				background: var(--accent-text)
 				&::before
 					background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--paper)
 			// Core p.61: -1 and 0 are referee-decision states, so `.hot` says "ready", never "done".
 			&.hot
+				color: var(--accent-hot)
 				background: var(--accent-text)
 				&::before
 					background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--paper)
@@ -770,7 +775,7 @@ li.chat-message
 			font-weight: 700
 			font-variant-numeric: tabular-nums
 			color: var(--accent-text)
-			border-radius: 2px
+			@extend %key
 			box-shadow: inset 0 0 0 1px var(--accent-line)
 			cursor: var(--cursor-pointer)
 			&:hover
@@ -849,7 +854,7 @@ li.chat-message
 		white-space: nowrap
 		color: var(--ink)
 		background: var(--hover)
-		border-radius: 2px
+		border-radius: var(--r-ctl)
 
 	// Folding is grid rows from 0fr to 1fr, so the height animates without a measured one.
 	.fold
@@ -1079,7 +1084,7 @@ li.chat-message
 		font-size: 9.5px
 		line-height: 15px
 		border: 1px solid currentColor
-		border-radius: 2px
+		border-radius: var(--r-ctl)
 		&.boon
 			color: var(--good)
 		&.bane
@@ -1107,7 +1112,7 @@ li.chat-message
 		text-transform: uppercase
 		color: var(--mute)
 		border: 1px solid var(--rule)
-		border-radius: 2px
+		border-radius: var(--r-ctl)
 		&.neg
 			color: var(--danger)
 			border-color: color-mix(in oklab, var(--danger) 45%, transparent)
@@ -1146,7 +1151,7 @@ li.chat-message
 	.seg
 		display: inline-flex
 		border: 1px solid var(--edge)
-		border-radius: 2px
+		border-radius: var(--r-ctl)
 		button
 			height: auto
 			min-height: 0
@@ -1167,7 +1172,7 @@ li.chat-message
 			&:hover
 				color: var(--ink)
 			&[aria-pressed="true"]
-				color: var(--accent-text)
+				color: var(--accent-hot)
 				background: var(--accent-soft)
 	.tbody
 		display: grid
@@ -1233,7 +1238,7 @@ li.chat-message
 			color: var(--ink)
 			background: var(--hover)
 			border: 1px solid var(--edge)
-			border-radius: 2px
+			@extend %well
 		.v
 			grid-column: 3
 			grid-row: 1 / span 2
@@ -1256,7 +1261,7 @@ li.chat-message
 			color: var(--accent-text)
 			background: none
 			border: 0
-			border-radius: 2px
+			@extend %key
 			box-shadow: inset 0 0 0 1px var(--accent-line)
 			cursor: var(--cursor-pointer)
 			&:hover,
@@ -1274,7 +1279,7 @@ li.chat-message
 			text-transform: uppercase
 			color: var(--good)
 			border: 1px solid color-mix(in oklab, var(--good) 45%, transparent)
-			border-radius: 2px
+			border-radius: var(--r-ctl)
 		&.done .v
 			color: var(--good)
 		&.void .v

@@ -1,3 +1,6 @@
+@use '../utils/colors'
+@use '../utils/relief'
+
 // The creation screen: the masthead, the term grid, the step strip and the tray, in that order down
 // the window.
 //
@@ -87,7 +90,7 @@
 		border: 1px solid var(--rule)
 		border-radius: 999px
 		&.owed
-			color: var(--accent-text)
+			color: var(--accent-hot)
 			border-color: var(--accent-line)
 			background: var(--accent-soft)
 	// The door onto the closing screen, and the close's own teardown button. Pushed right so the
@@ -186,7 +189,7 @@
 			text-transform: uppercase
 			color: var(--faint)
 			border: 1px solid var(--rule)
-			border-radius: 2px
+			border-radius: var(--r-ctl)
 		a.out
 			cursor: pointer
 			&:hover
@@ -302,6 +305,7 @@
 	background: repeating-linear-gradient(135deg, transparent 0 5px, var(--rule-soft) 5px 6px)
 	cursor: default
 .mgt2 .termgrid td.cell.sel
+	@include colors.tinted(var(--ink), var(--i-hover))
 	background-color: var(--hover)
 // Each Traveller's term in progress: a bar down its edge, its step, and the share of the term behind it.
 // Only the selected column's takes the accent, so the accent marks where the table is acting.
@@ -344,6 +348,8 @@
 			font-weight: 400
 			color: var(--faint)
 	&.sel .stepnow
+		@include colors.tinted(var(--accent-text), 13%, color-mix(in oklab, var(--ink) var(--i-hover), var(--paper)))
+		color: var(--accent-hot)
 		background: var(--accent-soft)
 		border-color: var(--accent-line)
 	.prog
@@ -916,7 +922,7 @@
 		justify-content: center
 		gap: 7px
 		white-space: nowrap
-		color: var(--accent-text)
+		color: var(--accent-hot)
 		border-color: var(--accent-line)
 		background: var(--accent-soft)
 		b
@@ -1033,7 +1039,7 @@
 	gap: 7px
 	padding: 2px 8px 3px
 	border: 1px solid var(--rule)
-	border-radius: 2px
+	border-radius: var(--r-ctl)
 	b
 		font-family: var(--cond)
 		font-size: 11px
@@ -1096,7 +1102,7 @@
 		font-size: 10.5px
 		color: var(--mute)
 		border: 1px solid var(--rule)
-		border-radius: 2px
+		@extend %key
 		&:hover
 			color: var(--accent-text)
 			border-color: var(--accent-text)
@@ -1298,7 +1304,7 @@
 		font-weight: 400
 		color: var(--accent-text)
 		border: 1px solid var(--accent-line)
-		border-radius: 2px
+		border-radius: var(--r-ctl)
 	.locked
 		color: var(--faint)
 		.pick
@@ -1308,11 +1314,11 @@
 		outline: 2px solid var(--accent-text)
 		outline-offset: -2px
 	&.cells td:has(input:checked)
-		color: var(--accent-text)
+		color: var(--accent-hot)
 		background: var(--accent-soft)
 
 // The die picks the row, so a radio checked anywhere in a column lights the whole of it.
 @for $i from 2 through 9
 	.mgt2 .dlg.sktables table.sk:not(.cells):has(tr > :nth-child(#{$i}) input:checked) tr > :nth-child(#{$i})
-		color: var(--accent-text)
+		color: var(--accent-hot)
 		background: var(--accent-soft)

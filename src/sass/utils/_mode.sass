@@ -1,3 +1,5 @@
+@use 'relief'
+
 // Play mode emits no structural inputs at all — nothing to tab through, nothing to submit.
 .mgt2[data-mode="play"] .edit-only
 	display: none !important
@@ -39,7 +41,7 @@ body.mgt2-guide-off .mgt2 .window-header button[data-action="openGuide"]
 	color: var(--mute)
 	background: none
 	border: 1px solid var(--rule)
-	border-radius: 2px
+	@extend %key
 	cursor: var(--cursor-pointer)
 
 	&::before

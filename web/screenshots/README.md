@@ -1,6 +1,6 @@
 # Screenshots
 
-Two families, and they answer different questions.
+Four families, and they answer different questions.
 
 **Sheet shots** — one folder per declared language. A README in that language embeds only the files
 in its own folder, so a language with no screenshots yet simply shows none: nothing breaks and
@@ -17,7 +17,9 @@ web/screenshots/
 ├── en/        ← sheet shots, english
 ├── es/        ← sheet shots, español
 ├── pt-BR/     ← sheet shots, português (Brasil)
-└── session/   ← session shots, english, for the root README
+├── session/   ← session shots, english, for the root README
+├── styles/    ← the same sheet in the four styles, english, for the root README
+└── motion/    ← animated loops, english, for the root README
 ```
 
 ## Sheet shots
@@ -90,3 +92,32 @@ The harness for both families lives outside this repository.
 `system.json`'s `media` entry is what Foundry shows a referee browsing systems, and it points at
 `web/screenshots/session/session-space.webp`. The earlier shot at `web/foundryvtt/inventory.jpg` is
 kept only as the file older manifests referred to.
+
+## Style shots
+
+| File | What it shows |
+|---|---|
+| `style-vellum.webp` | the Traveller sheet in the default style |
+| `style-palimpsest.webp` | the same sheet, Palimpsest |
+| `style-keel.webp` | the same sheet, Keel |
+| `style-aurora.webp` | the same sheet, Aurora, on a client that is not in low performance mode |
+
+**One sheet, one size, one ground, four styles.** The window alone, as the sheet shots are, taken in
+one sitting on the dark ground with the fuller session fixture. The four sit in a two-by-two table,
+so one shot at a different width shows at once.
+
+## Motion loops
+
+| File | What it shows | Length |
+|---|---|---|
+| `hero.webp` | a sheet opens, a skill is rolled, the card lands in the log | about 8 s |
+| `styles.webp` | the same sheet cycling through the four styles | about 6 s |
+| `request.webp` | a roll request sent and answered by four connected players | about 8 s |
+| `damage.webp` | damage offered, a reading chosen, Endurance dropping on the sheet | about 7 s |
+| `space.webp` | a turret fires in space combat | about 8 s |
+| `chargen.webp` | one term of group creation, step by step | about 10 s |
+| `trade.webp` | speculative trade, a lot bought, the hold manifest | about 8 s |
+
+**Animated WebP, 1280 px wide, 15 frames a second, looping, under 3 MB each.** GitHub plays them as
+images, with no player and no click. A loop is recorded on a client whose operating system does not
+ask for reduced motion, and not over a remote desktop: both flatten what the loop exists to show.

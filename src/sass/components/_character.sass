@@ -1,3 +1,5 @@
+@use '../utils/relief'
+
 // The character screen's own skeleton. The palette is _colors.sass and every block it composes
 // from is _blocks.sass; what is below is the header, the rail, the panel and the footer.
 
@@ -59,7 +61,7 @@
 			font-weight: 600
 			letter-spacing: 0.14em
 			text-transform: uppercase
-			color: var(--accent-text)
+			color: var(--accent-hot)
 
 		.at
 			font-size: 12px
@@ -67,6 +69,8 @@
 
 		.btn
 			flex: 0 0 auto
+		.btn.hot
+			color: var(--accent-hot)
 		// Only the FIRST takes the free space. Flexbox splits it between every auto margin it finds,
 		// so the pair came out with 131 px down the middle of the strip.
 		.btn:first-of-type
@@ -131,7 +135,7 @@
 			color: var(--mute)
 			background: var(--hover)
 			border: 1px dashed var(--rule-soft)
-			border-radius: 2px
+			@extend %well
 
 	.statline
 		grid-column: 1 / -1
@@ -148,7 +152,7 @@
 	.stat a.open
 		margin: 0 -5px
 		padding: 0 5px
-		border-radius: 2px
+		border-radius: var(--r-ctl)
 		color: inherit
 		cursor: var(--cursor-pointer)
 		&:hover
@@ -166,7 +170,7 @@
 		a.val
 			margin: 0 -4px
 			padding: 0 4px
-			border-radius: 2px
+			border-radius: var(--r-ctl)
 			color: inherit
 			cursor: var(--cursor-pointer)
 			&:hover
@@ -185,7 +189,7 @@
 			color: var(--ink)
 			background: var(--paper)
 			border: 1px solid var(--accent-text)
-			border-radius: 2px
+			@extend %well
 			&:focus
 				outline: none
 		// Rest 1 h, rendered only while it would do something — `restHour()` returns early on a zero
@@ -553,7 +557,7 @@
 		text-transform: uppercase
 		color: var(--faint)
 		border: 1px solid var(--rule)
-		border-radius: 2px
+		border-radius: var(--r-ctl)
 
 	> .cnt
 		justify-self: end
@@ -777,6 +781,7 @@
 	padding: 0
 	list-style: none
 	.atk
+		@extend %tile
 		display: flex
 		flex-wrap: wrap
 		align-items: center
@@ -827,7 +832,7 @@
 			background: var(--hover)
 			border-radius: 5px
 		&:hover i
-			color: var(--accent-text)
+			color: var(--accent-hot)
 			background: var(--accent-soft)
 	.pills
 		display: flex
@@ -1045,7 +1050,7 @@
 				color: var(--ink)
 				background: var(--hover)
 				border: 0
-				border-radius: 2px
+				@extend %well
 			// Six faces across leave little room: the word gives way before the figure does.
 			.w
 				min-width: 0
@@ -1267,7 +1272,7 @@
 		margin-left: -4px
 		font-size: 12px
 		border: 1px dashed transparent
-		border-radius: 3px
+		border-radius: var(--r-panel)
 		.lbl
 			font-size: 9.5px
 			color: var(--faint)

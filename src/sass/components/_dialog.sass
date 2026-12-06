@@ -1,3 +1,5 @@
+@use '../utils/relief'
+
 // Dialogs. The outer padding is core's rather than a frame of our own, and the buttons are
 // DialogV2's footer. The roll prompt has moved on to the gutter form below; the stacked `.dlg` rows
 // here still serve the smaller dialogs.
@@ -400,7 +402,7 @@
 		text-transform: uppercase
 		white-space: nowrap
 		border: 1px solid var(--rule)
-		border-radius: 2px
+		border-radius: var(--r-ctl)
 		.v
 			font-family: var(--mono)
 			font-size: 9.5px
@@ -538,7 +540,7 @@
 	display: inline-flex
 	align-items: stretch
 	border: 1px solid var(--rule)
-	border-radius: 2px
+	border-radius: var(--r-ctl)
 	label
 		position: relative
 		display: inline-flex
@@ -809,7 +811,7 @@
 		color: var(--mute)
 		background: none
 		border: 1px solid var(--rule)
-		border-radius: 2px
+		@extend %key
 		&:hover
 			color: var(--accent-text)
 			border-color: var(--accent-line)
@@ -830,7 +832,6 @@
 		border-color: var(--accent-text)
 		.d
 			color: inherit
-			opacity: 0.8
 		&:hover
 			color: var(--paper)
 			background: var(--accent-hot)
@@ -1217,7 +1218,7 @@
 				font-size: 9.5px
 				color: var(--mute)
 				border: 1px solid var(--rule-soft)
-				border-radius: 2px
+				border-radius: var(--r-ctl)
 			.dm.pos
 				color: var(--good)
 				border-color: color-mix(in oklab, var(--good) 40%, transparent)
@@ -1262,7 +1263,7 @@
 				font-size: 9.5px
 				color: var(--mute)
 				border: 1px solid var(--rule-soft)
-				border-radius: 2px
+				border-radius: var(--r-ctl)
 			.dm.pos
 				color: var(--good)
 			.dm.neg

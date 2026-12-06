@@ -1,4 +1,5 @@
 @use '../utils/colors'
+@use '../utils/relief'
 
 // The two creation forms — a career template and a species frame — in one stylesheet. Scoped under
 // its own five blocks throughout: `.cell` is already three other things in this stylesheet.
@@ -91,9 +92,10 @@
 	// fails on the spot unless the mix re-runs against the wash itself. The accent has no such
 	// escape — it is clamped, not mixed — which is what holds --sunk down to 4%.
 	.entry
+		@extend %panel
 		@include colors.grounded(var(--sunk))
 		border: 1px solid var(--rule)
-		border-radius: 3px
+		border-radius: var(--r-panel)
 		padding: 5px 7px
 		background: var(--sunk)
 
@@ -206,7 +208,7 @@
 	.grantcount.none
 		color: var(--faint)
 	.cell.open > .cellhead .grantcount
-		color: var(--accent-text)
+		color: var(--accent-hot)
 		background: var(--accent-soft)
 		border-color: var(--accent-line)
 
@@ -484,9 +486,10 @@
 		border-radius: 999px
 
 .mgt2 .imain .term
+	@extend %panel
 	padding: 8px 10px 9px
 	border: 1px solid var(--rule-soft)
-	border-radius: 3px
+	border-radius: var(--r-panel)
 	& + .term
 		margin-top: 8px
 	.thead
