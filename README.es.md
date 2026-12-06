@@ -81,6 +81,10 @@ La ficha de mundo: Perfil Universal de Mundo analizado, códigos comerciales der
 
 ![Ficha de mundo](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/es/world.webp)
 
+Los cuatro estilos visuales lado a lado sobre fondo oscuro: habilidades, equipo encima y luego dos contenedores en el almacén.
+
+![Los cuatro estilos lado a lado](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/motion/styles-grid.webp)
+
 ## Licencia y estado
 
 No oficial, y sin vínculo con Mongoose Publishing ni con Modül. Traveller es una marca de Mongoose

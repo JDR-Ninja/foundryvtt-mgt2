@@ -44,6 +44,8 @@ own; nobody's choice changes anybody else's screen.
 | ![Keel](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/styles/style-keel.webp) | ![Aurora](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/styles/style-aurora.webp) |
 | **Keel** — raised keys and sunk wells, lit from above. | **Aurora** — frosted glass over a slow glow of the accent. |
 
+![The four styles side by side on the dark ground: skills, gear on hand, then two containers in storage](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/motion/styles-grid.webp)
+
 * **One accent recolours everything.** Four palette presets, eleven accents, light, dark or
   follow-the-system — and every text token clears 4.5:1 contrast in all of them.
 * **Motion you can switch off.** A switch of its own, and the operating system's reduced-motion

@@ -77,6 +77,10 @@ La fiche de monde : Profil Universel analysé, codes commerciaux dérivés.
 
 ![Fiche de monde](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/fr/world.webp)
 
+Les quatre styles visuels côte à côte sur fond sombre : compétences, équipement porté, puis deux conteneurs dans le rangement.
+
+![Les quatre styles côte à côte](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/motion/styles-grid.webp)
+
 ## Licence et statut
 
 Non officiel, et sans lien avec Mongoose Publishing ni avec Modül. Traveller est une marque de

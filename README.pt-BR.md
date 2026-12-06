@@ -79,6 +79,10 @@ A ficha de mundo: Perfil Universal de Mundo analisado, códigos comerciais deriv
 
 ![Ficha de mundo](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/pt-BR/world.webp)
 
+Os quatro estilos visuais lado a lado no fundo escuro: perícias, equipamento carregado e depois dois contêineres no depósito.
+
+![Os quatro estilos lado a lado](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/motion/styles-grid.webp)
+
 ## Licença e situação
 
 Não oficial, e sem vínculo com a Mongoose Publishing nem com a Modül. Traveller é uma marca da

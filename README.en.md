@@ -72,6 +72,10 @@ The world sheet: parsed Universal World Profile, derived trade codes.
 
 ![World sheet](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/en/world.webp)
 
+The four visual styles side by side on the dark ground: skills, gear on hand, then two containers in storage.
+
+![The four styles side by side](https://raw.githubusercontent.com/JDR-Ninja/foundryvtt-mgt2/main/web/screenshots/motion/styles-grid.webp)
+
 ## Licence and status
 
 Unofficial, and unaffiliated with Mongoose Publishing or Modül. Traveller is a trademark of Mongoose
