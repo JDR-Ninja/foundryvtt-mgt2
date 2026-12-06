@@ -844,6 +844,9 @@ li.chat-message
 		white-space: nowrap
 		border: 1px solid var(--rule)
 		@extend %key
+		// Core leaves a list's last `li` without its bottom margin, so stretched it would stand taller than the rest.
+		&:last-child
+			align-self: flex-start
 		b
 			font-weight: 700
 		.ps

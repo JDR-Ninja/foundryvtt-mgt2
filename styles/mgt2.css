@@ -421,6 +421,35 @@ body:where(.mgt2-style-keel) :is(.mgt2, li.chat-message) {
     scale: 0.97;
   }
 }
+@keyframes mgt2-keel-leave {
+  to {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.97;
+  }
+}
+@keyframes mgt2-keel-click {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+@keyframes mgt2-keel-rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes mgt2-keel-draw {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes mgt2-keel-led {
+  50% {
+    opacity: 0.25;
+  }
+}
 .mgt2 .careerblk .entry:is(body *):where(.mgt2-style-keel :is(.mgt2, li.chat-message) *), .mgt2 .careertbl .entry:is(body *):where(.mgt2-style-keel :is(.mgt2, li.chat-message) *), .mgt2 .careerevents .entry:is(body *):where(.mgt2-style-keel :is(.mgt2, li.chat-message) *), .mgt2 .speciesblk .entry:is(body *):where(.mgt2-style-keel :is(.mgt2, li.chat-message) *), .mgt2 .speciesfrm .entry:is(body *):where(.mgt2-style-keel :is(.mgt2, li.chat-message) *), .mgt2 .imain .term:is(body *):where(.mgt2-style-keel :is(.mgt2, li.chat-message) *), .mgt2.card:is(body *):where(.mgt2-style-keel :is(.mgt2, li.chat-message) *), .mgt2 .plate:is(body *):where(.mgt2-style-keel :is(.mgt2, li.chat-message) *), .mgt2 .block:is(body *):where(.mgt2-style-keel :is(.mgt2, li.chat-message) *), .mgt2 .withheld:is(body *):where(.mgt2-style-keel :is(.mgt2, li.chat-message) *) {
   --mute: color-mix(in oklab, var(--ink) calc(var(--i-mute) + var(--quiet-shift, 0%)), var(--raised));
   --faint: color-mix(in oklab, var(--ink) calc(var(--i-faint) + var(--quiet-shift, 0%)), var(--raised));
@@ -507,6 +536,12 @@ body:where(.mgt2-style-keel) .mgt2.card :is(.dline a.dm, .trow .go) {
 body:where(.mgt2-style-keel) .mgt2.card :is(.dline a.dm, .trow .go):is(:hover, :focus-visible):not(:disabled) {
   box-shadow: inset 0 0 0 1px var(--accent-text), 0 3px 0 var(--keel-plate);
 }
+body:where(.mgt2-style-keel) .mgt2.card.mgt2-landing .xres > :is(.xtot, .xeff) {
+  animation: mgt2-keel-click var(--d3) var(--spring) backwards;
+}
+body:where(.mgt2-style-keel) .mgt2.card.mgt2-landing .xres > .xeff {
+  animation-delay: calc(var(--d3) * 0.15);
+}
 
 body:where(.mgt2-style-keel) .mgt2.application {
   background-color: var(--ground);
@@ -517,11 +552,34 @@ body:where(.mgt2-style-keel) .mgt2.application {
 body:where(.mgt2-style-keel) .mgt2.application.mgt2-opening {
   animation: mgt2-keel-settle var(--d3) var(--spring) backwards;
 }
+body:where(.mgt2-style-keel) .mgt2.application.minimizing[style*="max-height: 0px"] {
+  animation: mgt2-keel-leave var(--d2) var(--ease) forwards;
+}
 body:where(.mgt2-style-keel) .mgt2.application > .window-content {
   --mute: color-mix(in oklab, var(--ink) calc(var(--i-mute) + var(--quiet-shift, 0%)), var(--ground));
   --faint: color-mix(in oklab, var(--ink) calc(var(--i-faint) + var(--quiet-shift, 0%)), var(--ground));
   --fill: color-mix(in oklab, var(--ink) var(--i-fill), var(--ground));
   background-color: var(--ground);
+}
+body:where(.mgt2-style-keel) .mgt2.application .tab.mgt2-tab-in {
+  animation: mgt2-keel-rise var(--d2) var(--ease) backwards;
+}
+body:where(.mgt2-style-keel) .mgt2.application[data-mode=edit] > .window-header::after {
+  content: "";
+  order: -1;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-text);
+  box-shadow: 0 0 8px var(--accent-text);
+  animation: mgt2-keel-led 2.4s ease-in-out infinite;
+}
+body:where(.mgt2-style-keel) .mgt2.application.mgt2-behind[data-mode=edit] > .window-header::after {
+  animation-play-state: paused;
+}
+body:where(.mgt2-style-keel) .mgt2.application.minimized[data-mode=edit] > .window-header::after {
+  animation: none;
 }
 body:where(.mgt2-style-keel) .mgt2.application .states label:has(input:checked) {
   background: color-mix(in oklab, var(--danger) 12%, var(--paper));
@@ -568,8 +626,35 @@ body:where(.mgt2-style-keel) .mgt2.application .imain > nav.horizontal-tabs {
   margin: 10px 0 0;
 }
 body:where(.mgt2-style-keel) .mgt2.application .sect {
+  position: relative;
   border-bottom: 0;
-  background: linear-gradient(90deg, var(--accent-text) 0 34px, transparent 34px) left bottom/100% 2px no-repeat, linear-gradient(180deg, var(--sha) 50%, var(--hil) 50%) left bottom/100% 2px no-repeat;
+}
+body:where(.mgt2-style-keel) .mgt2.application .sect::before, body:where(.mgt2-style-keel) .mgt2.application .sect::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  transform-origin: left;
+}
+body:where(.mgt2-style-keel) .mgt2.application .sect::before {
+  right: 0;
+  background: linear-gradient(180deg, var(--sha) 50%, var(--hil) 50%);
+}
+body:where(.mgt2-style-keel) .mgt2.application .sect::after {
+  width: 34px;
+  background: var(--accent-text);
+}
+body:where(.mgt2-style-keel) .mgt2.application.mgt2-opening .sect::before, body:where(.mgt2-style-keel) .mgt2.application.mgt2-opening .sect::after {
+  animation: mgt2-keel-draw var(--d3) var(--ease) calc(var(--d3) * 0.26) backwards;
+}
+body:where(.mgt2-style-keel) .mgt2.application nav.horizontal-tabs::after {
+  inset-inline: -12px -50px;
+  height: 9px;
+  background: linear-gradient(var(--sha), transparent);
+}
+body:where(.mgt2-style-keel) .mgt2.application .imain > nav.horizontal-tabs::after {
+  inset-inline: -16px;
 }
 body:where(.mgt2-style-keel) .mgt2.application .mgt2-footer {
   border-top-color: transparent;
@@ -619,6 +704,15 @@ body:where(.mgt2-style-keel) .mgt2.application .block {
   padding: 10px 12px 12px;
 }
 
+body:where(.mgt2-style-keel:is(.mgt2-motion-reduced, .mgt2-lowfx)) .mgt2.application[data-mode=edit] > .window-header::after {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:where(.mgt2-style-keel) .mgt2.application[data-mode=edit] > .window-header::after {
+    animation: none;
+  }
+}
 body.mgt2-style-palimpsest {
   --i-ground: 6%;
   --i-ground-d: 0%;
@@ -655,6 +749,25 @@ body:where(.mgt2-style-palimpsest) :is(.mgt2, li.chat-message) {
 @keyframes mgt2-palimpsest-draw {
   from {
     scale: 0 1;
+  }
+}
+@keyframes mgt2-palimpsest-leave {
+  to {
+    opacity: 0;
+    translate: -10px 10px;
+  }
+}
+@keyframes mgt2-palimpsest-stamp {
+  from {
+    opacity: 0;
+    scale: 1.25;
+    translate: -6px 6px;
+  }
+}
+@keyframes mgt2-palimpsest-tab {
+  from {
+    opacity: 0;
+    translate: -8px 8px;
   }
 }
 .mgt2 .careerblk .entry:is(body *):where(.mgt2-style-palimpsest :is(.mgt2, li.chat-message) *), .mgt2 .careertbl .entry:is(body *):where(.mgt2-style-palimpsest :is(.mgt2, li.chat-message) *), .mgt2 .careerevents .entry:is(body *):where(.mgt2-style-palimpsest :is(.mgt2, li.chat-message) *), .mgt2 .speciesblk .entry:is(body *):where(.mgt2-style-palimpsest :is(.mgt2, li.chat-message) *), .mgt2 .speciesfrm .entry:is(body *):where(.mgt2-style-palimpsest :is(.mgt2, li.chat-message) *), .mgt2 .imain .term:is(body *):where(.mgt2-style-palimpsest :is(.mgt2, li.chat-message) *), .mgt2.card:is(body *):where(.mgt2-style-palimpsest :is(.mgt2, li.chat-message) *), .mgt2 .plate:is(body *):where(.mgt2-style-palimpsest :is(.mgt2, li.chat-message) *), .mgt2 .block:is(body *):where(.mgt2-style-palimpsest :is(.mgt2, li.chat-message) *), .mgt2 .withheld:is(body *):where(.mgt2-style-palimpsest :is(.mgt2, li.chat-message) *) {
@@ -901,6 +1014,12 @@ body:where(.mgt2-style-palimpsest) .mgt2.card {
   box-shadow: none;
   animation: none;
 }
+body:where(.mgt2-style-palimpsest) .mgt2.card.mgt2-landing .xres > :is(.xtot, .xeff) {
+  animation: mgt2-palimpsest-stamp var(--d3) var(--ease) backwards;
+}
+body:where(.mgt2-style-palimpsest) .mgt2.card.mgt2-landing .xres > .xeff {
+  animation-delay: calc(var(--d3) * 0.15);
+}
 body:where(.mgt2-style-palimpsest) .mgt2.application {
   background-color: var(--ground);
   box-shadow: 8px 8px 0 var(--sha);
@@ -908,11 +1027,21 @@ body:where(.mgt2-style-palimpsest) .mgt2.application {
 body:where(.mgt2-style-palimpsest) .mgt2.application.mgt2-opening {
   animation: mgt2-palimpsest-deal var(--d3) var(--ease) backwards;
 }
+body:where(.mgt2-style-palimpsest) .mgt2.application.minimizing[style*="max-height: 0px"] {
+  animation: mgt2-palimpsest-leave var(--d2) var(--ease) forwards;
+}
 body:where(.mgt2-style-palimpsest) .mgt2.application > .window-content {
   --mute: color-mix(in oklab, var(--ink) calc(var(--i-mute) + var(--quiet-shift, 0%)), var(--ground));
   --faint: color-mix(in oklab, var(--ink) calc(var(--i-faint) + var(--quiet-shift, 0%)), var(--ground));
   --fill: color-mix(in oklab, var(--ink) var(--i-fill), var(--ground));
   background-color: var(--ground);
+}
+body:where(.mgt2-style-palimpsest) .mgt2.application .tab.mgt2-tab-in {
+  animation: mgt2-palimpsest-tab var(--d2) var(--ease) backwards;
+}
+body:where(.mgt2-style-palimpsest) .mgt2.application nav.horizontal-tabs::after {
+  height: 2px;
+  background: var(--p-plate);
 }
 body:where(.mgt2-style-palimpsest) .mgt2.application .states label:has(input:checked) {
   background: color-mix(in oklab, var(--danger) 12%, var(--paper));
@@ -1002,7 +1131,6 @@ body:where(.mgt2-style-aurora) :is(.mgt2, li.chat-message) {
   --r-ctl: 7px;
   --r-panel: 11px;
   --a-glass: color-mix(in oklab, var(--raised) 72%, transparent);
-  --a-blur: blur(14px) saturate(1.4);
   --a-glow: color-mix(in oklab, var(--accent-text) 16%, transparent);
   --a-glow-2: color-mix(in oklab, var(--accent-text) 10%, transparent);
   --a-live: 0 0 16px -5px var(--accent-text);
@@ -1010,13 +1138,34 @@ body:where(.mgt2-style-aurora) :is(.mgt2, li.chat-message) {
 
 body:where(.mgt2-style-aurora.mgt2-lowfx) :is(.mgt2, li.chat-message) {
   --a-glass: var(--raised);
-  --a-blur: none;
 }
 
 @keyframes mgt2-aurora-power {
   from {
     opacity: 0;
     scale: 0.97;
+  }
+}
+@keyframes mgt2-aurora-leave {
+  to {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+@keyframes mgt2-aurora-lit {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mgt2-aurora-glow {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 @keyframes mgt2-aurora-drift {
@@ -1078,7 +1227,6 @@ body:where(.mgt2-style-aurora.mgt2-lowfx) :is(.mgt2, li.chat-message) {
 }
 .mgt2 .careerblk .entry:is(body *):where(.mgt2-style-aurora .mgt2.application *), .mgt2 .careertbl .entry:is(body *):where(.mgt2-style-aurora .mgt2.application *), .mgt2 .careerevents .entry:is(body *):where(.mgt2-style-aurora .mgt2.application *), .mgt2 .speciesblk .entry:is(body *):where(.mgt2-style-aurora .mgt2.application *), .mgt2 .speciesfrm .entry:is(body *):where(.mgt2-style-aurora .mgt2.application *), .mgt2 .imain .term:is(body *):where(.mgt2-style-aurora .mgt2.application *), .mgt2.card:is(body *):where(.mgt2-style-aurora .mgt2.application *), .mgt2 .plate:is(body *):where(.mgt2-style-aurora .mgt2.application *), .mgt2 .block:is(body *):where(.mgt2-style-aurora .mgt2.application *), .mgt2 .withheld:is(body *):where(.mgt2-style-aurora .mgt2.application *) {
   background-color: var(--a-glass);
-  backdrop-filter: var(--a-blur);
 }
 
 .mgt2 .tiles .tile:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *), .mgt2 .mgt2-damage-order li:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *), .mgt2 .attacks .atk:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *), .mgt2 .char:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *) {
@@ -1140,7 +1288,6 @@ body:where(.mgt2-style-aurora.mgt2-lowfx) :is(.mgt2, li.chat-message) {
 }
 .mgt2 .tiles .tile:is(body *):where(.mgt2-style-aurora .mgt2.application *):not(.mgt2-mode, .mgt2-damage-order li), .mgt2 .mgt2-damage-order li:is(body *):where(.mgt2-style-aurora .mgt2.application *):not(.mgt2-mode, .mgt2-damage-order li), .mgt2 .attacks .atk:is(body *):where(.mgt2-style-aurora .mgt2.application *):not(.mgt2-mode, .mgt2-damage-order li), .mgt2 .char:is(body *):where(.mgt2-style-aurora .mgt2.application *):not(.mgt2-mode, .mgt2-damage-order li) {
   background-color: var(--a-glass);
-  backdrop-filter: var(--a-blur);
 }
 
 .mgt2.chargen-close .packagedraft li button:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *), .mgt2 .advance button:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *), .mgt2.card .dline a.dm:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *), .mgt2.card .trow .go:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *), .mgt2 .btn-roll:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *), .mgt2 .btn:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *), .mgt2 .codes .code:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *), .mgt2-prompt .form-footer button:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *), .mgt2 .window-header .mgt2-mode:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *) {
@@ -1231,6 +1378,24 @@ body:where(.mgt2-style-aurora) .mgt2.application {
 body:where(.mgt2-style-aurora) .mgt2.application.mgt2-opening {
   animation: mgt2-aurora-power var(--d3) var(--ease) backwards;
 }
+body:where(.mgt2-style-aurora) .mgt2.application.minimizing[style*="max-height: 0px"] {
+  animation: mgt2-aurora-leave var(--d2) var(--ease) forwards;
+}
+body:where(.mgt2-style-aurora) .mgt2.application .tab.mgt2-tab-in {
+  animation: mgt2-aurora-lit var(--d2) var(--ease) backwards;
+}
+body:where(.mgt2-style-aurora) .mgt2.application nav.horizontal-tabs::after {
+  height: 14px;
+  background: linear-gradient(color-mix(in oklab, var(--sha) 70%, transparent), transparent);
+}
+body:where(.mgt2-style-aurora) .mgt2.application[data-mgt2-state=warn] {
+  --a-glow: color-mix(in oklab, var(--warn) 16%, transparent);
+  --a-glow-2: color-mix(in oklab, var(--warn) 10%, transparent);
+}
+body:where(.mgt2-style-aurora) .mgt2.application[data-mgt2-state=danger] {
+  --a-glow: color-mix(in oklab, var(--danger) 16%, transparent);
+  --a-glow-2: color-mix(in oklab, var(--danger) 10%, transparent);
+}
 body:where(.mgt2-style-aurora) .mgt2.application > .window-content {
   --mute: color-mix(in oklab, var(--ink) calc(var(--i-mute) + var(--quiet-shift, 0%)), var(--ground));
   --faint: color-mix(in oklab, var(--ink) calc(var(--i-faint) + var(--quiet-shift, 0%)), var(--ground));
@@ -1264,6 +1429,17 @@ body:where(.mgt2-style-aurora) .mgt2.application nav.horizontal-tabs a.item.acti
 body:where(.mgt2-style-aurora) .mgt2.application .block {
   padding: 10px 12px 12px;
 }
+body:where(.mgt2-style-aurora) .mgt2.application .char::after {
+  border-radius: inherit;
+  box-shadow: 0 0 0 1px var(--hit), 0 0 20px -3px var(--hit);
+  opacity: 0;
+}
+body:where(.mgt2-style-aurora) .mgt2.application .char[data-mgt2-hit=down] {
+  --hit: var(--danger);
+}
+body:where(.mgt2-style-aurora) .mgt2.application .char[data-mgt2-hit=up] {
+  --hit: var(--accent-text);
+}
 body:where(.mgt2-style-aurora) .mgt2.application.character .char:last-of-type {
   border-bottom: 1px solid var(--rule-soft);
 }
@@ -1292,11 +1468,32 @@ body:where(.mgt2-style-aurora) .mgt2.application.minimized::after,
 body:where(.mgt2-style-aurora) .mgt2.application.minimized :is(.gauge > i, .gauge .bar > i, .g > i, .track .fill)::after {
   animation: none;
 }
+body:where(.mgt2-style-aurora) .mgt2.application.mgt2-behind > .window-content, body:where(.mgt2-style-aurora) .mgt2.application.mgt2-behind::after, body:where(.mgt2-style-aurora) .mgt2.application.mgt2-behind :is(.gauge > i, .gauge .bar > i, .g > i, .track .fill)::after {
+  animation-play-state: paused;
+}
 body:where(.mgt2-style-aurora):is(.mgt2-lowfx, .mgt2-motion-reduced) .mgt2.application :is(.gauge > i, .gauge .bar > i, .g > i, .track .fill)::after {
   content: none;
 }
 body:where(.mgt2-style-aurora) .mgt2.card {
   border-radius: var(--r-panel);
+}
+body:where(.mgt2-style-aurora) .mgt2.card.mgt2-landing .xres > :is(.xtot, .xeff) {
+  position: relative;
+  animation: mgt2-aurora-lit var(--d3) var(--ease) backwards;
+}
+body:where(.mgt2-style-aurora) .mgt2.card.mgt2-landing .xres > :is(.xtot, .xeff)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 18px -4px var(--accent-text);
+  animation: mgt2-aurora-glow var(--d3) var(--ease) backwards;
+}
+body:where(.mgt2-style-aurora) .mgt2.card.mgt2-landing .xres > .xeff {
+  animation-delay: calc(var(--d3) * 0.15);
+}
+body:where(.mgt2-style-aurora) .mgt2.card.mgt2-landing .xres > .xeff::after {
+  animation-delay: calc(var(--d3) * 0.15);
 }
 body:where(.mgt2-style-aurora) .mgt2 .lockpill.shut {
   background: color-mix(in oklab, var(--danger) 12%, var(--ground));
@@ -1345,6 +1542,35 @@ body.mgt2-motion-reduced li.chat-message {
     --d3: 0ms !important;
   }
 }
+@keyframes mgt2-shade {
+  to {
+    opacity: 1;
+  }
+}
+body:where(.mgt2-style-keel, .mgt2-style-palimpsest, .mgt2-style-aurora) .mgt2.application {
+  timeline-scope: --mgt2-body;
+}
+body:where(.mgt2-style-keel, .mgt2-style-palimpsest, .mgt2-style-aurora) .mgt2.application .tab.active:not(:has(.tab.active)) {
+  scroll-timeline: --mgt2-body block;
+}
+body:where(.mgt2-style-keel, .mgt2-style-palimpsest, .mgt2-style-aurora) .mgt2.application :where(nav.horizontal-tabs:has(~ .tab.active):not(:has(~ .tab.active .tab.active))) {
+  position: relative;
+  z-index: 1;
+}
+body:where(.mgt2-style-keel, .mgt2-style-palimpsest, .mgt2-style-aurora) .mgt2.application :where(nav.horizontal-tabs:has(~ .tab.active):not(:has(~ .tab.active .tab.active)))::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  pointer-events: none;
+  opacity: 0;
+  animation: mgt2-shade linear both;
+  animation-timeline: --mgt2-body;
+  animation-range: 0px 24px;
+}
+body:where(.mgt2-style-keel, .mgt2-style-palimpsest, .mgt2-style-aurora) .mgt2.application .imain > :where(nav.horizontal-tabs)::after {
+  inset-block-start: calc(100% + 14px);
+}
+
 .mgt2.chargen-close .packagedraft li button, .mgt2 .advance button, .mgt2.card .dline a.dm, .mgt2.card .trow .go, .mgt2 .btn-roll, .mgt2 .btn, .mgt2 .codes .code, .mgt2-prompt .form-footer button, .mgt2 .window-header .mgt2-mode {
   border-radius: var(--r-ctl);
 }
@@ -4877,6 +5103,9 @@ li.chat-message {
   text-transform: uppercase;
   white-space: nowrap;
   border: 1px solid var(--rule);
+}
+.mgt2 .codes .code:last-child {
+  align-self: flex-start;
 }
 .mgt2 .codes .code b {
   font-weight: 700;

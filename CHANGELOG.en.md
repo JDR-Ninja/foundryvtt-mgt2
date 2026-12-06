@@ -64,6 +64,8 @@
   fleet figure; a battery set to 0 does not fire, and the meson and AP options clear after a shot; the
   superiority critical needs damage; a Hull critical prints the Severity × 1D % of the Hull to apply.
 * **Demo**: the turret laser is no longer Smart, so it fires direct instead of as a missile.
+* **Code chips**: the last chip of a row of traits or options no longer stands 4 px taller than its
+  neighbours.
 
 ### New
 
@@ -83,6 +85,20 @@
 * **Creature sheet shortcuts**: a blank NPC opens in edit mode; a button beside the suggested size
   applies it; a pencil on Armour adds the Armour trait and puts the cursor in its score; the Hits input
   reads *Max Hits*; a click anywhere in a closed Biography or Notes editor opens it.
+* **Visual styles**: a new *Style* setting, kept by each client, dresses sheets, windows and chat cards
+  in one of three reliefs beside the default: **Palimpsest** stacks cut plates on hard shadows, **Keel**
+  raises its keys and sinks its wells, **Aurora** frosts its panels over a slow glow. **Vellum**, the
+  default, is the sheet as it was: nothing changes until you choose. A style never changes a colour, so
+  it combines with every palette, accent and ground.
+* **Styles in motion**: under the three styles a window opens and closes with its own gesture, a tab that
+  opens takes a short cue, and a scrolled sheet shades its tab strip. A gauge travels to its new value; a
+  characteristic that changes moves its tile and its number counts to the new one, as do a ship's Hull,
+  fuel and cargo; a new roll's total and Effect land on the card. Keel lights a dot while a sheet is in
+  edit mode. Aurora's glow turns amber when a characteristic or the Hull falls to half, and red at a
+  quarter; its loops rest in the windows behind the front one.
+* **Reduced motion and slow machines**: the *Reduced motion* setting keeps a style's relief and removes
+  its movement, as does the operating system's own request. Aurora falls back by itself to opaque panels
+  without loops when Foundry's performance mode is low, or when the client cannot hold its frame rate.
 
 ## [0.2.17]
 

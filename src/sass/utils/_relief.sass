@@ -31,6 +31,32 @@ body.mgt2-motion-reduced
 	li.chat-message
 		@include still
 
+@keyframes mgt2-shade
+	to
+		opacity: 1
+
+// Under the three styles a tab strip casts a shade over the body below it once that body has scrolled: the
+// scrolling tab names a timeline the frame scopes, and the strip's `::after` fades in with it. The style gives the shade its look.
+body:where(.mgt2-style-keel, .mgt2-style-palimpsest, .mgt2-style-aurora) .mgt2.application
+	timeline-scope: --mgt2-body
+	.tab.active:not(:has(.tab.active))
+		scroll-timeline: --mgt2-body block
+	:where(nav.horizontal-tabs:has(~ .tab.active):not(:has(~ .tab.active .tab.active)))
+		position: relative
+		z-index: 1
+		&::after
+			content: ""
+			position: absolute
+			inset: 100% 0 auto
+			pointer-events: none
+			opacity: 0
+			animation: mgt2-shade linear both
+			animation-timeline: --mgt2-body
+			animation-range: 0px 24px
+	// An item sheet's column keeps a 14 px row gap between its strip and the body.
+	.imain > :where(nav.horizontal-tabs)::after
+		inset-block-start: calc(100% + 14px)
+
 // A small control.
 %key
 	border-radius: var(--r-ctl)

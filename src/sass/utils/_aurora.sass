@@ -1,6 +1,6 @@
 @use 'colors'
 
-// Aurora: frosted panels over a slow accent glow, lit by the pointer. Each rule weighs one type selector
+// Aurora: glass panels over a slow accent glow, lit by the pointer. Each rule weighs one type selector
 // over the base, as Keel's do; `mgt2-lowfx` (core's low performance mode) takes the opaque fallback.
 
 body.mgt2-style-aurora
@@ -31,19 +31,34 @@ body:where(.mgt2-style-aurora) :is(.mgt2, li.chat-message)
 	--r-ctl: 7px
 	--r-panel: 11px
 	--a-glass: color-mix(in oklab, var(--raised) 72%, transparent)
-	--a-blur: blur(14px) saturate(1.4)
 	--a-glow: color-mix(in oklab, var(--accent-text) 16%, transparent)
 	--a-glow-2: color-mix(in oklab, var(--accent-text) 10%, transparent)
 	--a-live: 0 0 16px -5px var(--accent-text)
 
 body:where(.mgt2-style-aurora.mgt2-lowfx) :is(.mgt2, li.chat-message)
 	--a-glass: var(--raised)
-	--a-blur: none
 
 @keyframes mgt2-aurora-power
 	from
 		opacity: 0
 		scale: 0.97
+
+@keyframes mgt2-aurora-leave
+	to
+		opacity: 0
+		scale: 0.97
+
+@keyframes mgt2-aurora-lit
+	from
+		opacity: 0
+
+@keyframes mgt2-aurora-glow
+	0%
+		opacity: 0
+	25%
+		opacity: 1
+	100%
+		opacity: 0
 
 @keyframes mgt2-aurora-drift
 	from
@@ -121,7 +136,6 @@ $unlit: '.mgt2-mode, .mgt2-damage-order li'
 	&:is(body *):where(.mgt2-style-aurora .mgt2.application *)
 		@include lit
 		background-color: var(--a-glass)
-		backdrop-filter: var(--a-blur)
 
 %tile
 	&:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *)
@@ -138,7 +152,6 @@ $unlit: '.mgt2-mode, .mgt2-damage-order li'
 	&:is(body *):where(.mgt2-style-aurora .mgt2.application *):not(#{$unlit})
 		@include lit
 		background-color: var(--a-glass)
-		backdrop-filter: var(--a-blur)
 
 %key
 	&:is(body *):where(.mgt2-style-aurora :is(.mgt2, li.chat-message) *)
@@ -189,6 +202,21 @@ body:where(.mgt2-style-aurora)
 		box-shadow: inset 0 1px 0 var(--hil), 0 30px 56px -26px var(--sha), 0 0 64px -26px var(--accent-line)
 		&.mgt2-opening
 			animation: mgt2-aurora-power var(--d3) var(--ease) backwards
+		// Core folds a closing frame over 250 ms with `max-height: 0px` inline; the power-up's reverse plays inside that time.
+		&.minimizing[style*="max-height: 0px"]
+			animation: mgt2-aurora-leave var(--d2) var(--ease) forwards
+		.tab.mgt2-tab-in
+			animation: mgt2-aurora-lit var(--d2) var(--ease) backwards
+		nav.horizontal-tabs::after
+			height: 14px
+			background: linear-gradient(color-mix(in oklab, var(--sha) 70%, transparent), transparent)
+		// The glow takes the state's hue and keeps its alpha; the state is set from the gauges on each render.
+		&[data-mgt2-state="warn"]
+			--a-glow: color-mix(in oklab, var(--warn) 16%, transparent)
+			--a-glow-2: color-mix(in oklab, var(--warn) 10%, transparent)
+		&[data-mgt2-state="danger"]
+			--a-glow: color-mix(in oklab, var(--danger) 16%, transparent)
+			--a-glow-2: color-mix(in oklab, var(--danger) 10%, transparent)
 
 		// The glow the glass sits over, and once the power-up's scan line: gradients only, moved by their position.
 		> .window-content
@@ -218,6 +246,15 @@ body:where(.mgt2-style-aurora)
 
 		.block
 			padding: 10px 12px 12px
+		// A characteristic that changed pulses the edge its `::after` carries, in the danger colour when it fell.
+		.char::after
+			border-radius: inherit
+			box-shadow: 0 0 0 1px var(--hit), 0 0 20px -3px var(--hit)
+			opacity: 0
+		.char[data-mgt2-hit="down"]
+			--hit: var(--danger)
+		.char[data-mgt2-hit="up"]
+			--hit: var(--accent-text)
 		&.character .char:last-of-type
 			border-bottom: 1px solid var(--rule-soft)
 
@@ -243,11 +280,31 @@ body:where(.mgt2-style-aurora)
 	.mgt2.application.minimized
 		&, > .window-content, &::after, :is(.gauge > i, .gauge .bar > i, .g > i, .track .fill)::after
 			animation: none
+	// A window under another one holds its loops where they are, so the glow does not jump when it comes forward.
+	.mgt2.application.mgt2-behind
+		> .window-content, &::after, :is(.gauge > i, .gauge .bar > i, .g > i, .track .fill)::after
+			animation-play-state: paused
 	&:is(.mgt2-lowfx, .mgt2-motion-reduced) .mgt2.application :is(.gauge > i, .gauge .bar > i, .g > i, .track .fill)::after
 		content: none
 
 	.mgt2.card
 		border-radius: var(--r-panel)
+	// A roll's total and Effect are lit once, when the card is new: a fade and a glow that fades after it, opacity alone.
+	.mgt2.card.mgt2-landing .xres
+		> :is(.xtot, .xeff)
+			position: relative
+			animation: mgt2-aurora-lit var(--d3) var(--ease) backwards
+			&::after
+				content: ""
+				position: absolute
+				inset: 0
+				pointer-events: none
+				box-shadow: inset 0 0 18px -4px var(--accent-text)
+				animation: mgt2-aurora-glow var(--d3) var(--ease) backwards
+		> .xeff
+			animation-delay: calc(var(--d3) * 0.15)
+			&::after
+				animation-delay: calc(var(--d3) * 0.15)
 
 	// A status tint on the bare ground would let the glow through, and a fade would let it show through the text.
 	.mgt2 .lockpill.shut

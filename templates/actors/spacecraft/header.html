@@ -80,7 +80,7 @@
 	{{! BLOCK 1 — read-only in both modes. Every entry is derived or a transcribed rating whose
 	    input lives in the Hull & drives block. }}
 	<dl class="statline" data-derived="system">
-		<div class="stat lead{{#if ship.hull.damage}} hurt{{/if}}">
+		<div class="stat lead{{#if ship.hull.damage}} hurt{{/if}}" data-stat="hull">
 			<dt>{{localize 'MGT2.DamageTracks.hull'}}</dt>
 			<dd><a class="open" data-action="openDamage" data-tooltip="{{localize 'MGT2.Actor.Damage'}} · {{localize 'MGT2.Actor.spacecraft.Repair'}}">{{ship.hull.value}}<span class="of">/{{ship.hull.max}}</span></a></dd>
 		</div>
@@ -95,11 +95,11 @@
 		</div>
 		{{! The level in the tank against the tonnage that holds it, and the jumps that buys at the
 		    rated range — the figure asked for most often and the one the panel never showed. }}
-		<div class="stat{{#unless ship.fuel.capacity}} none{{/unless}}">
+		<div class="stat{{#unless ship.fuel.capacity}} none{{/unless}}" data-stat="fuel">
 			<dt>{{localize 'MGT2.Actor.spacecraft.Fuel'}}</dt>
 			<dd>{{#if ship.fuel.capacity}}{{ship.fuel.aboard}}<span class="of">/{{ship.fuel.capacity}}</span>{{#if ship.fuel.rated}}<i>{{plural 'MGT2.Actor.spacecraft.JumpsAboard' ship.fuel.jumps}}</i>{{/if}}{{else}}&mdash;{{/if}}</dd>
 		</div>
-		<div class="stat{{#unless system.cargo.capacity}} none{{/unless}}">
+		<div class="stat{{#unless system.cargo.capacity}} none{{/unless}}" data-stat="cargo">
 			<dt>{{localize 'MGT2.Actor.spacecraft.Cargo'}}</dt>
 			<dd>{{#if system.cargo.capacity}}{{system.cargo.capacity}}<i>{{localize 'MGT2.Actor.spacecraft.Tons'}}</i>{{else}}&mdash;{{/if}}</dd>
 		</div>

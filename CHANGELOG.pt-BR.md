@@ -72,6 +72,8 @@
   número de frota exato; uma bateria em 0 não dispara, e as opções méson e PB se desmarcam após um
   disparo; o crítico de superioridade exige dano; um crítico no Casco mostra a Gravidade × 1D % do Casco a aplicar.
 * **Demo**: o laser de torreta não é mais Inteligente, então dispara direto e não como um míssil.
+* **Fichas de código**: a última ficha de uma fileira de traços ou opções não fica mais 4 px mais alta
+  que as vizinhas.
 
 ### Novidades
 
@@ -95,6 +97,22 @@
   sugerido o aplica; um lápis em Armadura adiciona o traço Armadura e põe o cursor no seu valor; o campo
   de Pontos de Vida diz *Pontos de Vida máx.*; um clique em qualquer parte de um editor de Biografia ou
   Notas fechado o abre.
+* **Estilos visuais**: uma nova configuração *Estilo*, própria de cada cliente, veste as fichas, as
+  janelas e os cartões do chat com um de três relevos ao lado do estilo padrão: **Palimpsesto** empilha
+  placas recortadas sobre sombras duras, **Quilha** ergue suas teclas e afunda seus poços, **Aurora**
+  fosqueia seus painéis sobre um brilho lento. **Velino**, o estilo padrão, é a ficha como ela era: nada
+  muda até você escolher. Um estilo nunca muda uma cor, então combina com cada paleta, destaque e fundo.
+* **Os estilos em movimento**: sob os três estilos, uma janela abre e fecha com seu próprio gesto, uma
+  aba que se abre recebe um breve sinal, e uma ficha rolada sombreia sua barra de abas. Um medidor
+  desliza até seu novo valor; uma característica que muda move seu bloco e seu número conta até o novo,
+  assim como o Casco, o combustível e a carga de uma nave; o total e o Efeito de uma nova rolagem pousam
+  no cartão. Quilha acende um ponto enquanto uma ficha está no modo de edição. O brilho de Aurora fica
+  âmbar quando uma característica ou o Casco cai à metade, e vermelho a um quarto; seus ciclos descansam
+  nas janelas atrás da que está à frente.
+* **Movimento reduzido e máquinas lentas**: a configuração *Movimento reduzido* mantém o relevo de um
+  estilo e remove seu movimento, assim como o pedido do sistema operacional. Aurora recorre por conta
+  própria a painéis opacos sem ciclos quando o modo de desempenho do Foundry é baixo, ou quando o cliente
+  não sustenta sua taxa de quadros.
 
 ## [0.2.17]
 

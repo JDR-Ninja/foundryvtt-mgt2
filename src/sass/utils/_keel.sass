@@ -39,6 +39,30 @@ body:where(.mgt2-style-keel) :is(.mgt2, li.chat-message)
 		translate: 0 16px
 		scale: 0.97
 
+@keyframes mgt2-keel-leave
+	to
+		opacity: 0
+		translate: 0 8px
+		scale: 0.97
+
+@keyframes mgt2-keel-click
+	from
+		opacity: 0
+		translate: 0 -6px
+
+@keyframes mgt2-keel-rise
+	from
+		opacity: 0
+		translate: 0 6px
+
+@keyframes mgt2-keel-draw
+	from
+		scale: 0 1
+
+@keyframes mgt2-keel-led
+	50%
+		opacity: 0.25
+
 // A member that is not a control stays put under the pointer.
 $still: ':disabled, :where(.disabled, .inert, .codes.ro .code, .tiles .tile)'
 
@@ -102,6 +126,12 @@ body:where(.mgt2-style-keel)
 		box-shadow: inset 0 0 0 1px var(--accent-line), 0 2px 0 var(--keel-plate)
 		&:is(:hover, :focus-visible):not(:disabled)
 			box-shadow: inset 0 0 0 1px var(--accent-text), 0 3px 0 var(--keel-plate)
+	// A roll's total and Effect click into place once, when the card is new.
+	.mgt2.card.mgt2-landing .xres
+		> :is(.xtot, .xeff)
+			animation: mgt2-keel-click var(--d3) var(--spring) backwards
+		> .xeff
+			animation-delay: calc(var(--d3) * 0.15)
 
 // The frame takes the style's corner and its cast shadow; the stepped band stays.
 body:where(.mgt2-style-keel) .mgt2.application
@@ -111,10 +141,32 @@ body:where(.mgt2-style-keel) .mgt2.application
 	box-shadow: 0 2px 0 var(--sha), 0 22px 38px -18px var(--sha)
 	&.mgt2-opening
 		animation: mgt2-keel-settle var(--d3) var(--spring) backwards
+	// Core folds a closing frame over 250 ms with `max-height: 0px` inline; the settle's reverse plays inside that time.
+	&.minimizing[style*="max-height: 0px"]
+		animation: mgt2-keel-leave var(--d2) var(--ease) forwards
 
 	> .window-content
 		@include colors.grounded(var(--ground))
 		background-color: var(--ground)
+
+	.tab.mgt2-tab-in
+		animation: mgt2-keel-rise var(--d2) var(--ease) backwards
+
+	// Edit mode is the sheet's one live state: a dot after the mode key, breathing while the window is in front.
+	&[data-mode="edit"] > .window-header::after
+		content: ""
+		order: -1
+		flex: none
+		width: 7px
+		height: 7px
+		border-radius: 50%
+		background: var(--accent-text)
+		box-shadow: 0 0 8px var(--accent-text)
+		animation: mgt2-keel-led 2.4s ease-in-out infinite
+	&.mgt2-behind[data-mode="edit"] > .window-header::after
+		animation-play-state: paused
+	&.minimized[data-mode="edit"] > .window-header::after
+		animation: none
 
 	// A state that holds is tinted over the paper, as in the default style, not the darker ground.
 	.states label:has(input:checked)
@@ -155,8 +207,33 @@ body:where(.mgt2-style-keel) .mgt2.application
 
 	// A section head's rule is a groove: a shadow line over a light one, the accent cut into its start.
 	.sect
+		position: relative
 		border-bottom: 0
-		background: linear-gradient(90deg, var(--accent-text) 0 34px, transparent 34px) left bottom / 100% 2px no-repeat, linear-gradient(180deg, var(--sha) 50%, var(--hil) 50%) left bottom / 100% 2px no-repeat
+		&::before,
+		&::after
+			content: ""
+			position: absolute
+			bottom: 0
+			left: 0
+			height: 2px
+			transform-origin: left
+		&::before
+			right: 0
+			background: linear-gradient(180deg, var(--sha) 50%, var(--hil) 50%)
+		&::after
+			width: 34px
+			background: var(--accent-text)
+	&.mgt2-opening .sect
+		&::before,
+		&::after
+			animation: mgt2-keel-draw var(--d3) var(--ease) calc(var(--d3) * 0.26) backwards
+
+	nav.horizontal-tabs::after
+		inset-inline: -12px -50px
+		height: 9px
+		background: linear-gradient(var(--sha), transparent)
+	.imain > nav.horizontal-tabs::after
+		inset-inline: -16px
 
 	.mgt2-footer
 		border-top-color: transparent
@@ -198,3 +275,11 @@ body:where(.mgt2-style-keel) .mgt2.application
 
 	.block
 		padding: 10px 12px 12px
+
+// The dot is a loop, so both reduced-motion paths and low performance stop it.
+body:where(.mgt2-style-keel:is(.mgt2-motion-reduced, .mgt2-lowfx)) .mgt2.application[data-mode="edit"] > .window-header::after
+	animation: none
+
+@media (prefers-reduced-motion: reduce)
+	body:where(.mgt2-style-keel) .mgt2.application[data-mode="edit"] > .window-header::after
+		animation: none

@@ -94,7 +94,7 @@ export function applyPalette(preset = game.settings.get("mgt2", "palettePreset")
     (game.settings.get("mgt2", "paletteChrome") ? off : on).push("mgt2-chrome-off");
     (game.settings.get("mgt2", "paletteCvd") ? on : off).push("mgt2-cvd");
     if ( lowEffects() ) on.push("mgt2-lowfx");
-    wirePointerLight(style === "aurora");
+    wirePointerLight(style, () => applyPalette());
     // A detached window copies the body's classes when it opens and whenever core reconfigures the
     // UI, never in between, so a palette change reaches a popped-out sheet only if we paint it too.
     const bodies = [document.body, ...foundry.applications.detached.windows.values()

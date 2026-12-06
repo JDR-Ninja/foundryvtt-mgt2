@@ -70,6 +70,8 @@
   les options méson et PB se décochent après un tir ; le critique de supériorité exige des dégâts ; un
   critique de Coque affiche les Gravité × 1D % de la Coque à appliquer.
 * **Démo** : le laser en tourelle n'est plus Intelligent, il tire donc en direct et non comme un missile.
+* **Pastilles de code** : la dernière pastille d'une rangée de traits ou d'options ne dépasse plus ses
+  voisines de 4 px.
 
 ### Nouveautés
 
@@ -93,6 +95,24 @@
   la taille suggérée l'applique ; un crayon sur Armure ajoute le trait Armure et place le curseur dans
   sa valeur ; le champ des points de vie s'intitule *Points de vie max* ; un clic n'importe où dans un
   éditeur Biographie ou Notes fermé l'ouvre.
+* **Styles visuels** : un nouveau paramètre *Style*, propre à chaque client, habille les feuilles, les
+  fenêtres et les cartes de la discussion d'un des trois reliefs proposés à côté du style par défaut :
+  **Palimpseste** superpose des plaques découpées sur des ombres franches, **Carène** relève ses touches
+  et creuse ses puits, **Aurore** givre ses panneaux sur une lueur lente. **Vélin**, le style par défaut,
+  est la feuille telle qu'elle était : rien ne change tant que vous ne choisissez pas. Un style ne change
+  jamais une couleur ; il se combine donc avec chaque palette, accent et fond.
+* **Les styles en mouvement** : sous les trois styles, une fenêtre s'ouvre et se ferme avec son propre
+  geste, un onglet qui s'ouvre reçoit un bref signal, et une feuille qu'on fait défiler ombre sa barre
+  d'onglets. Une jauge glisse jusqu'à sa nouvelle valeur ; une caractéristique qui change fait réagir sa
+  tuile et son chiffre défile jusqu'au nouveau, comme la Coque, le carburant et la cargaison d'un
+  vaisseau ; le total et l'Effet d'un nouveau jet se posent sur la carte. Carène allume un point tant
+  qu'une feuille est en mode édition. La lueur d'Aurore vire à l'ambre quand une caractéristique ou la
+  Coque tombe à la moitié, et au rouge au quart ; ses boucles se reposent dans les fenêtres situées
+  derrière celle du premier plan.
+* **Mouvement réduit et machines lentes** : le paramètre *Mouvement réduit* garde le relief d'un style et
+  retire son mouvement, tout comme la demande du système d'exploitation. Aurore se replie d'elle-même sur
+  des panneaux opaques sans boucles quand le mode de performance de Foundry est bas, ou quand le client
+  ne tient pas sa cadence d'images.
 
 ## [0.2.17]
 

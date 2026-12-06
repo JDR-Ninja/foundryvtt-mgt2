@@ -36,6 +36,22 @@ body:where(.mgt2-style-palimpsest) :is(.mgt2, li.chat-message)
 	from
 		scale: 0 1
 
+@keyframes mgt2-palimpsest-leave
+	to
+		opacity: 0
+		translate: -10px 10px
+
+@keyframes mgt2-palimpsest-stamp
+	from
+		opacity: 0
+		scale: 1.25
+		translate: -6px 6px
+
+@keyframes mgt2-palimpsest-tab
+	from
+		opacity: 0
+		translate: -8px 8px
+
 // A member that is not a control stays put under the pointer.
 $still: ':disabled, :where(.disabled, .inert, .codes.ro .code, .tiles .tile)'
 
@@ -188,16 +204,32 @@ body:where(.mgt2-style-palimpsest)
 		border: 0
 		box-shadow: none
 		animation: none
+	// A roll's total and Effect are stamped once, when the card is new.
+	.mgt2.card.mgt2-landing .xres
+		> :is(.xtot, .xeff)
+			animation: mgt2-palimpsest-stamp var(--d3) var(--ease) backwards
+		> .xeff
+			animation-delay: calc(var(--d3) * 0.15)
 
 	.mgt2.application
 		background-color: var(--ground)
 		box-shadow: 8px 8px 0 var(--sha)
 		&.mgt2-opening
 			animation: mgt2-palimpsest-deal var(--d3) var(--ease) backwards
+		// Core folds a closing frame over 250 ms with `max-height: 0px` inline; the deal's reverse plays inside that time.
+		&.minimizing[style*="max-height: 0px"]
+			animation: mgt2-palimpsest-leave var(--d2) var(--ease) forwards
 
 		> .window-content
 			@include colors.grounded(var(--ground))
 			background-color: var(--ground)
+
+		.tab.mgt2-tab-in
+			animation: mgt2-palimpsest-tab var(--d2) var(--ease) backwards
+
+		nav.horizontal-tabs::after
+			height: 2px
+			background: var(--p-plate)
 
 		.states label:has(input:checked)
 			background: color-mix(in oklab, var(--danger) 12%, var(--paper))

@@ -73,6 +73,8 @@
   cifra de flota exacta; una batería a 0 no dispara, y las opciones mesón y PB se desmarcan tras un
   disparo; el crítico de superioridad exige daño; un crítico al Casco muestra la Gravedad × 1D % del Casco por aplicar.
 * **Demo**: el láser de torreta ya no es Inteligente, así que dispara directo y no como un misil.
+* **Fichas de código**: la última ficha de una fila de rasgos u opciones ya no sobresale 4 px sobre sus
+  vecinas.
 
 ### Novedades
 
@@ -96,6 +98,23 @@
   sugerido lo aplica; un lápiz en Armadura añade el rasgo Armadura y pone el cursor en su valor; el campo
   de Impactos dice *Impactos máx.*; un clic en cualquier parte de un editor de Biografía o Notas cerrado
   lo abre.
+* **Estilos visuales**: un nuevo ajuste *Estilo*, propio de cada cliente, viste las hojas, las ventanas y
+  las tarjetas del chat con uno de tres relieves junto al estilo por defecto: **Palimpsesto** apila
+  placas recortadas sobre sombras duras, **Quilla** levanta sus teclas y hunde sus pozos, **Aurora**
+  escarcha sus paneles sobre un resplandor lento. **Vitela**, el estilo por defecto, es la hoja tal como
+  era: nada cambia hasta que eliges. Un estilo nunca cambia un color, así que se combina con cada paleta,
+  acento y fondo.
+* **Los estilos en movimiento**: bajo los tres estilos, una ventana se abre y se cierra con su propio
+  gesto, una pestaña que se abre recibe una breve señal, y una hoja desplazada sombrea su barra de
+  pestañas. Un indicador viaja hasta su nuevo valor; una característica que cambia mueve su casilla y su
+  número cuenta hasta el nuevo, igual que el Casco, el combustible y la carga de una nave; el total y el
+  Efecto de una tirada nueva se posan en la tarjeta. Quilla enciende un punto mientras una hoja está en
+  modo edición. El resplandor de Aurora pasa a ámbar cuando una característica o el Casco cae a la mitad,
+  y a rojo a un cuarto; sus bucles descansan en las ventanas que quedan detrás de la del frente.
+* **Movimiento reducido y máquinas lentas**: el ajuste *Movimiento reducido* conserva el relieve de un
+  estilo y quita su movimiento, igual que la petición del sistema operativo. Aurora recurre por sí sola a
+  paneles opacos sin bucles cuando el modo de rendimiento de Foundry es bajo, o cuando el cliente no
+  mantiene su tasa de fotogramas.
 
 ## [0.2.17]
 
