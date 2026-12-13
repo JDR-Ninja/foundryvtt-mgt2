@@ -60,6 +60,7 @@ export class RobotActorSheet extends TravellerActorSheet {
                 `${PARTS_PATH}/parts/attack-card.html`,
                 `${PARTS_PATH}/parts/characteristic.html`,
                 `${PARTS_PATH}/parts/row-controls.html`,
+                `${PARTS_PATH}/parts/skill-level.html`,
                 `${PARTS_PATH}/parts/armour-rows.html`,
                 "systems/mgt2/templates/items/blocks/traits.html"),
             scrollable: ['.tab[data-group="robot"].active']

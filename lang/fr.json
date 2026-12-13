@@ -40,6 +40,8 @@
   "TYPES.HINTS.Item.ammunition": "Des munitions, et ce qu'elles remplacent sur l'arme qui les tire. Un champ vide signifie « celui de l'arme ».",
   "TYPES.Item.contract": "Contrat de prime",
   "TYPES.HINTS.Item.contract": "Un contrat de prime : la partie remise aux Voyageurs, et celle de l'arbitre.",
+  "TYPES.Item.skillset": "Groupe de compétences",
+  "TYPES.HINTS.Item.skillset": "Une liste nommée de compétences et de leurs niveaux, comme le module de compétences qu'une table choisit à la fin de la création.",
   "TYPES.RegionBehavior.gravity": "Gravité",
   "TYPES.HINTS.RegionBehavior.gravity": "Indique la tranche et le DM qu'elle coûte. Elle ne les applique pas : une forte gravité dure jusqu'à l'acclimatation, ce qu'aucune horloge de Foundry ne sait dire.",
   "TYPES.RegionBehavior.temperature": "Température",
@@ -327,6 +329,10 @@
       "paletteMotionReduced": {
         "name": "Mouvement réduit",
         "hint": "Garde le relief du style et retire son mouvement : rien ne s'ouvre, ne glisse ni ne s'écoule. La demande de mouvement réduit du système d'exploitation fait de même."
+      },
+      "skillsFollowCombat": {
+        "name": "Vue Combat pendant un combat",
+        "hint": "Une fiche affiche les compétences marquées pour le combat tant que son personnage figure dans le combat en cours, puis revient aux compétences acquises quand il en sort. Un personnage sans compétence marquée ne change jamais de vue."
       },
       "campaignDay": {
         "name": "Jour de campagne",
@@ -824,7 +830,7 @@
         "Formula": "formule",
         "Speciality": "spécialité",
         "Family": "toutes",
-        "FamilyHint": "Armes à feu (toutes) — la famille plutôt qu'une spécialité",
+        "FamilyHint": "Combat Arme (au choix) — la famille plutôt qu'une spécialité",
         "Integrity": "Renvois",
         "IntegrityAdvisory": "Chaque ligne est indicative. Un modèle se saisit en plusieurs fois, et la moitié que vous n'avez pas encore atteinte n'est pas une erreur — rien ici ne refuse une écriture.",
         "IntegrityFailed": "{n} de ces lignes nomment ce que ce modèle ne déclare pas. Indicatif, jamais bloquant : le modèle est enregistré tel qu'il a été saisi.",
@@ -1343,6 +1349,7 @@
         "PackageName": "Module",
         "PackageSkills": "Compétences",
         "PackageSave": "Enregistrer",
+        "PackageGroup": "D'après un groupe de compétences",
         "Preplay": "avant le jeu jusqu'à Cr{credits}",
         "PreplayHint": "L'argent restant peut acheter de l'équipement personnel jusqu'à ce montant avant le jeu ; les objets plus chers se cherchent en jeu.",
         "SoloTake": "Prendre une compétence au niveau 1",
@@ -1898,6 +1905,20 @@
       "NewCareer": "Nouvelle Carrière",
       "AddComputer": "Ajouter un ordinateur",
       "AddSkill": "Ajouter une compétence",
+      "SkillsetFill": "Remplir depuis un groupe de compétences",
+      "SkillsetNone": "Aucun groupe de compétences dans le monde ni dans un compendium",
+      "SkillsetGranted": {
+        "one": "{n} compétence ajoutée ou augmentée depuis {group}",
+        "other": "{n} compétences ajoutées ou augmentées depuis {group}"
+      },
+      "SkillsetHeld": {
+        "one": "{n} déjà acquise",
+        "other": "{n} déjà acquises"
+      },
+      "SkillsetCut": {
+        "one": "{n} limitée par les plafonds de création",
+        "other": "{n} limitées par les plafonds de création"
+      },
       "AddCareer": "Ajouter Carrière",
       "EditCareer": "Éditer Carrière",
       "Configuration": "Configuration",
@@ -2026,6 +2047,17 @@
       "ShowHiddenFields": "Afficher les champs cachés",
       "ShowPsionicTalents": "Afficher les Talents Psy",
       "Skills": "Compétences",
+      "SkillLevel": "Niveau de {name}",
+      "UnskilledRoll": "Faire un test pour une compétence que ce personnage ne possède pas",
+      "UnheldRoll": "Faire un test de {skill} sans la compétence",
+      "UnheldAdd": "Ajouter {skill} au niveau 0",
+      "CombatSkillMark": "Afficher {skill} dans la vue Combat",
+      "CombatSkillUnmark": "Retirer {skill} de la vue Combat",
+      "SkillView": {
+        "held": "Acquises",
+        "all": "Toutes",
+        "combat": "Combat"
+      },
       "Spend": "Dépenser",
       "TabSkills": "Traits & Compétences",
       "States": "États",
@@ -3572,6 +3604,7 @@
       "States": "États",
       "CustomDM": "MD Personnalisé",
       "UntrainedReduced": "{untrained} · {skill} {level}",
+      "UnheldNamed": "{skill} · {untrained}",
       "DualWeaponsHint": "Attaquer avec deux armes à une main : MD-2 aux jets d'attaque des deux, et aucune ne peut viser.",
       "CalledShotHint": "Vehicle Handbook 2026 p.10 : tir direct uniquement, à DM-2. Un critique qu'il provoque vous laisse nommer la localisation.",
       "DamageSustained": "Dégâts subis",
@@ -4276,7 +4309,7 @@
       "Plot": "Calcul",
       "ChainOfTwo": "une chaîne de deux tâches",
       "PlotTarget": "Facile (4+) Astrogation · EDU · 1D×10 min",
-      "JumpTarget": "Facile (4+) Ingénieur (propulseur de saut) · EDU",
+      "JumpTarget": "Facile (4+) Ingénieur (Propulseur-S) · EDU",
       "ParsecChip": "{dm} · 1 par parsec, ×{parsecs}",
       "UnrefinedChip": "Carburant non raffiné −2",
       "CriticalChip": "Critique du propulseur-S {dm}",
@@ -4353,7 +4386,7 @@
       "BadJumpFlag": "Mauvais saut",
       "VeryBadJump": "Très mauvais saut",
       "Core": {
-        "Clean": "Le jet d'Ingénieur (propulseur de saut) a réussi : il n'y a pas de saut manqué à lire.",
+        "Clean": "Le jet d'Ingénieur (Propulseur-S) a réussi : il n'y a pas de saut manqué à lire.",
         "Late": "Le vaisseau arrive dans le système visé avec {days} de retard. Au choix de l'arbitre, l'équipage perçoit {perceived} dans l'espace de saut.",
         "Displaced": "Le vaisseau arrive dans le système visé à {diameters} × 100 diamètres du monde visé.",
         "Adrift": {
@@ -5802,6 +5835,10 @@
       "SourceBook": "Ouvrage",
       "SourcePage": "Page",
       "SourcePagePlaceholder": "p. 79",
+      "SkillsetRows": "Compétences",
+      "SkillsetPaste": "Coller une liste",
+      "SkillsetPasteHint": "Compétences séparées par des virgules, chacune avec son niveau ; une spécialité entre parenthèses",
+      "SkillsetPasteAdd": "Ajouter la liste",
       "Specs": "Spécifications",
       "PsySkill": "Comp. Psionique",
       "Speciality": "Spécialité",
@@ -6185,6 +6222,7 @@
     "Errors": {
       "DocketGMOnly": "Le dossier est la fenêtre de l'Arbitre.",
       "NotForThisSheet": "Cette fiche n'accepte pas un objet de type {type}.",
+      "SkillsetOnActor": "Un groupe de compétences se dépose sur une fiche, il n'y est pas conservé",
       "RosterEmpty": "Personne n'est au dossier. Déposez un Voyageur sur la liste, ou remplissez-la depuis les jetons ou l'équipe.",
       "RequestNotYours": "Cette ligne de la demande a été adressée à quelqu'un d'autre.",
       "RequestClosed": "Cette demande n'est plus ouverte.",
@@ -6884,6 +6922,244 @@
       "VeryDifficult": "Très Difficile",
       "Formidable": "Extraordinaire",
       "Impossible": "Impossible"
+    },
+    "Skills": {
+      "admin": {
+        "name": "Administration"
+      },
+      "advocate": {
+        "name": "Avocat"
+      },
+      "animals": {
+        "name": "Animaux",
+        "handling": "manipulation",
+        "veterinary": "vétérinaire",
+        "training": "dressage"
+      },
+      "art": {
+        "name": "Art|Arts",
+        "performer": "comédien|interprète",
+        "holography": "holographie",
+        "instrument": "instrument",
+        "visual-media": "médias visuels",
+        "write": "écriture",
+        "exotic-media": "médias exotiques"
+      },
+      "astrogation": {
+        "name": "Astrogation"
+      },
+      "athletics": {
+        "name": "Athlétisme",
+        "dexterity": "dextérité",
+        "endurance": "endurance",
+        "strength": "force"
+      },
+      "broker": {
+        "name": "Courtier"
+      },
+      "carouse": {
+        "name": "Mondanités"
+      },
+      "deception": {
+        "name": "Duperie"
+      },
+      "diplomat": {
+        "name": "Diplomate"
+      },
+      "drive": {
+        "name": "Conduire",
+        "hovercraft": "aéroglisseurs",
+        "mole": "excavatrices",
+        "track": "chenilles",
+        "walker": "marcheurs",
+        "wheel": "roues"
+      },
+      "electronics": {
+        "name": "Électronique",
+        "comms": "comms",
+        "computers": "ordinateurs|informatique",
+        "remote-ops": "téléopérations",
+        "sensors": "capteurs"
+      },
+      "engineer": {
+        "name": "Ingénieur",
+        "m-drive": "Propulseur-M",
+        "j-drive": "Propulseur-S|propulseur de saut",
+        "life-support": "support de vie",
+        "power": "énergie"
+      },
+      "explosives": {
+        "name": "Explosifs"
+      },
+      "flyer": {
+        "name": "Aéronef",
+        "airship": "dirigeables",
+        "grav": "grav",
+        "ornithopter": "ornithoptères",
+        "rotor": "rotors",
+        "wing": "ailes"
+      },
+      "gambler": {
+        "name": "Flambeur"
+      },
+      "gun-combat": {
+        "name": "Combat Arme",
+        "archaic": "archaïques|archaïque",
+        "energy": "armes à énergie|énergie",
+        "slug": "armes à balles|balles"
+      },
+      "gunner": {
+        "name": "Artilleur",
+        "turret": "tourelles|tourelle",
+        "ortillery": "ortillerie",
+        "screen": "écrans",
+        "capital": "vaisseaux-maîtres"
+      },
+      "heavy-weapons": {
+        "name": "Armes lourdes",
+        "artillery": "artillerie",
+        "portable": "portables|portable",
+        "vehicle": "véhicules|véhicule"
+      },
+      "investigate": {
+        "name": "Enquêter"
+      },
+      "jack-of-all-trades": {
+        "name": "Polyvalent"
+      },
+      "language": {
+        "name": "Langage|Langue|Langues",
+        "galanglic": "Galanglic",
+        "vilani": "Vilani",
+        "zdetl": "Zdetl",
+        "oynprith": "Oynprith",
+        "trokh": "Trokh",
+        "gvegh": "Gvegh"
+      },
+      "leadership": {
+        "name": "Leadership"
+      },
+      "mechanic": {
+        "name": "Mécanique"
+      },
+      "medic": {
+        "name": "Médecine"
+      },
+      "melee": {
+        "name": "Mêlée",
+        "unarmed": "mains nues",
+        "blade": "lames|lame",
+        "bludgeon": "contondantes",
+        "natural": "naturelles",
+        "grapple": "lutte",
+        "striking": "frappe",
+        "fencing": "escrime"
+      },
+      "navigation": {
+        "name": "Navigation"
+      },
+      "persuade": {
+        "name": "Persuader"
+      },
+      "pilot": {
+        "name": "Pilote",
+        "small-craft": "petits vaisseaux",
+        "spacecraft": "vaisseaux spatiaux",
+        "capital-ships": "vaisseaux-maîtres"
+      },
+      "profession": {
+        "name": "Profession",
+        "belter": "ceinturien",
+        "biologicals": "bioingénieur|biologique",
+        "civil-engineering": "génie civil",
+        "construction": "construction",
+        "hydroponics": "hydroponie|hydroponiques",
+        "polymers": "polymères",
+        "farming": "fermier",
+        "ranching": "éleveur",
+        "scrounging": "fouineur|récupération",
+        "security": "sécurité",
+        "contaminant": "contamination|contaminants",
+        "high-g": "gravité élevée",
+        "low-g": "faible gravité",
+        "underwater": "sous-marin",
+        "crewmember": "équipier|membre d'équipage",
+        "atmosphere-surfing": "surf atmosphérique",
+        "golf": "golf",
+        "motorsports": "sports mécaniques|sport automobile",
+        "racquet-sports": "sports de raquette",
+        "team-ball-sports": "sports d'équipe – ballon",
+        "track-and-field": "athlétisme",
+        "armourer": "armurier",
+        "metalworking": "métallurgie"
+      },
+      "recon": {
+        "name": "Reconnaissance"
+      },
+      "science": {
+        "name": "Science|Sciences",
+        "archaeology": "archéologie",
+        "astronomy": "astronomie",
+        "biology": "biologie",
+        "chemistry": "chimie",
+        "cosmology": "cosmologie",
+        "cybernetics": "cybernétique",
+        "economics": "économie",
+        "genetics": "génétique",
+        "history": "histoire",
+        "linguistics": "linguistique",
+        "philosophy": "philosophie",
+        "physics": "physique",
+        "planetology": "planétologie",
+        "psionicology": "psionicologie",
+        "psychology": "psychologie",
+        "robotics": "robotique",
+        "sophontology": "sophontologie|sapientologie",
+        "xenology": "xénologie",
+        "jumpspace-physics": "physique de l'Espace-S|physiques de l'Espace-S"
+      },
+      "seafarer": {
+        "name": "Marin",
+        "ocean-ships": "navires océaniques",
+        "personal": "personnel",
+        "sail": "voiles",
+        "submarine": "sous-marins"
+      },
+      "stealth": {
+        "name": "Furtivité"
+      },
+      "steward": {
+        "name": "Intendant"
+      },
+      "streetwise": {
+        "name": "Sens de la rue"
+      },
+      "survival": {
+        "name": "Survie"
+      },
+      "tactics": {
+        "name": "Tactique",
+        "military": "militaire",
+        "naval": "navale"
+      },
+      "vacc-suit": {
+        "name": "Combi"
+      },
+      "telepathy": {
+        "name": "Télépathie"
+      },
+      "clairvoyance": {
+        "name": "Clairvoyance"
+      },
+      "telekinesis": {
+        "name": "Télékinésie"
+      },
+      "awareness": {
+        "name": "Conscience"
+      },
+      "teleportation": {
+        "name": "Téléportation"
+      }
     }
   },
   "TYPES.Combatant.missileSalvo": "Salve de missiles",

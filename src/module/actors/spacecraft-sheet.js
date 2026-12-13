@@ -1578,8 +1578,9 @@ export class SpacecraftActorSheet extends TravellerActorSheet {
     static #shipCheck(name, key) {
         const row = MGT2.ShipCheckSkills[key];
         const text = String(name ?? "").toLowerCase();
-        return row.skills.some(entry => MGT2Helper.matchesSkill(name, entry))
-            && (!row.specialities || row.specialities.some(entry => text.includes(entry)));
+        return row.skills.some(entry => MGT2Helper.matchesSkill(name, entry)) && (!row.specialities
+            || row.specialities.some(entry => text.includes(entry)
+                || row.skills.some(skill => MGT2Helper.matchesSkill(name, `${skill} (${entry})`))));
     }
 
     /**

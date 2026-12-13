@@ -2096,9 +2096,31 @@ export class RoleData extends ItemBaseData {
 
     /** @returns {string}   A key of `MGT2.CrewRoles`, or "" when the name answers to none. */
     static matchCrewRole(name) {
-        const slug = MGT2Helper.skillSlug(name);
+        const slug = MGT2Helper.skillKey(name);
         if ( !slug ) return "";
-        return Object.keys(MGT2.CrewRoles).find(key => (MGT2Helper.skillSlug(key) === slug)
+        return Object.keys(MGT2.CrewRoles).find(key => (MGT2Helper.skillKey(key) === slug)
             || (MGT2Helper.skillSlug(game.i18n.localize(MGT2.CrewRoles[key].label)) === slug)) ?? "";
+    }
+}
+
+/** A referee's named list of skills and levels; it is read where it is dropped or picked, never embedded. */
+export class SkillsetData extends ItemBaseData {
+    static defineSchema() {
+        const schema = super.defineSchema();
+        schema.subType.initial = "skillset";
+        schema.description = new fields.HTMLField({ required: false, blank: true, trim: true, initial: "" });
+        // A speciality stays in the name, `Pilot (spacecraft)`, which is what every skill reader matches.
+        schema.rows = new fields.ArrayField(new fields.SchemaField({
+            name: new fields.StringField({ required: false, blank: true, trim: true, initial: "" }),
+            level: new fields.NumberField({ required: true, nullable: false, initial: 0, min: 0, integer: true })
+        }), { initial: [] });
+        return schema;
+    }
+
+    /** An actor keeps the skills a group grants and no copy of the group. @inheritDoc */
+    async _preCreate(data, options, user) {
+        if ( !this.parent?.actor ) return;
+        ui.notifications.warn(game.i18n.localize("MGT2.Errors.SkillsetOnActor"));
+        return false;
     }
 }

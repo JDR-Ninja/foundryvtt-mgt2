@@ -20,6 +20,11 @@ export class VehicleActorSheet extends TravellerActorSheet {
 
   static SECONDARIES = false;
 
+  static TAKES_SKILLSET = false;
+
+  /** A vehicle holds no skill, career, contact, disease or species: only what its inventory carries. */
+  static DROP_ITEM_SIMPLE = new Set();
+
   /** @inheritDoc */
   static GUIDE_TOPIC = "vehicle";
 

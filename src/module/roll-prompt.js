@@ -113,7 +113,7 @@ export class RollPromptHelper {
                 })).sort((a, b) => a.dm - b.dm),
                 timeframeTerm: game.i18n.localize("MGT2.RollPrompt.Timeframes"),
                 checkModifiers: (options.checkModifiers ?? []).map(source => {
-                    const skills = source.skills ? this.skillScope(source, options.imposed?.skillName) : null;
+                    const skills = source.skills ? this.skillScope(source, this.namedSkill(options)) : null;
                     return {
                         key: source.key,
                         label: MGT2Helper.modifierLabel(source),
@@ -375,13 +375,17 @@ export class RollPromptHelper {
         return expert.characteristics.includes(characteristic) && (target <= expert.ceiling);
     }
 
-    /** A request resolved to untrained opens on the Expert row for the skill it names. */
+    static namedSkill(options) {
+        return options.imposed?.skillName || options.skillName || "";
+    }
+
+    /** A check named but untrained opens on the Expert row for that skill. */
     static seedExpert(options) {
-        const named = options.imposed?.skillName;
+        const named = this.namedSkill(options);
         const row = named && options.skills?.find(entry => entry.expert && MGT2Helper.matchesSkill(entry.term, named));
         if ( !row ) return;
         if ( options.skill === "NP" ) options.skill = row._id;
-        if ( options.imposed.skillItem === null ) options.imposed = { ...options.imposed, skillItem: row._id };
+        if ( options.imposed?.skillItem === null ) options.imposed = { ...options.imposed, skillItem: row._id };
     }
 
     /**
@@ -405,7 +409,7 @@ export class RollPromptHelper {
             level,
             dm: rule.dm + Math.min(level, rule.max),
             label: level ? game.i18n.format("MGT2.RollPrompt.UntrainedReduced",
-                { untrained: notProficient, skill: named, level }) : notProficient
+                { untrained: notProficient, skill: MGT2Helper.skillLabel(named), level }) : notProficient
         };
     }
 
@@ -821,6 +825,9 @@ export class RollPromptHelper {
         };
         const target = MGT2Helper.getEffectTarget(form.elements.difficulty?.value).value;
         for ( const box of form.querySelectorAll("input[data-auto='true']") ) {
+            // A trait or a fitted accessory is auto-ticked by the distance in #traits, not by a scope.
+            if ( (box.dataset.scope === undefined) && (box.dataset.skillScope === undefined)
+                && (box.dataset.ceiling === undefined) ) continue;
             box.checked = Object.entries(chosen).every(([attr, [value, separator]]) => (box.dataset[attr] === undefined)
                 || box.dataset[attr].split(separator).includes(value))
                 && !(target > Number(box.dataset.ceiling || Infinity));

@@ -262,7 +262,7 @@
 // accent marks an override, which is what the eye should find.
 .mgt2 .seg
 	display: inline-flex
-	button
+	button, > a
 		height: auto
 		min-height: 0
 		padding: 1px 8px 2px
@@ -281,7 +281,7 @@
 			border-radius: var(--r-ctl) 0 0 var(--r-ctl)
 		&:last-child
 			border-radius: 0 var(--r-ctl) var(--r-ctl) 0
-		& + button
+		& + button, & + a
 			border-left: 0
 		&:hover
 			color: var(--ink)
@@ -290,13 +290,13 @@
 			color: var(--accent-hot)
 			background: var(--accent-soft)
 			border-color: var(--accent-line)
-		&.on + button
+		&.on + button, &.on + a
 			border-left: 1px solid var(--accent-line)
 		&.on[data-state="derive"]
 			color: var(--ink)
 			background: var(--hover)
 			border-color: var(--rule)
-		&.on[data-state="derive"] + button
+		&.on[data-state="derive"] + button, &.on[data-state="derive"] + a
 			border-left: 0
 
 // --------------------------------------------

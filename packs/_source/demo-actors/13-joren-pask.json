@@ -227,18 +227,81 @@
         }
       },
       {
-        "kind": "cash",
+        "kind": "characteristic",
+        "ref": "",
+        "category": "Intellect +1",
+        "credits": null,
+        "tl": null,
+        "constraint": "",
+        "onRepeat": "another",
         "count": 1,
         "redeemed": true,
+        "item": "",
+        "uuid": "",
+        "surrendered": false,
+        "note": "",
+        "provenance": {
+          "term": 3,
+          "career": "DFQNFXujDbJBvmze",
+          "table": "muster",
+          "note": "Other Benefits"
+        }
+      },
+      {
+        "kind": "characteristic",
+        "ref": "",
+        "category": "Endurance +1",
+        "credits": null,
+        "tl": null,
+        "constraint": "",
+        "onRepeat": "another",
+        "count": 1,
+        "redeemed": true,
+        "item": "",
+        "uuid": "",
+        "surrendered": false,
+        "note": "",
+        "provenance": {
+          "term": 3,
+          "career": "DFQNFXujDbJBvmze",
+          "table": "muster",
+          "note": "Other Benefits"
+        }
+      },
+      {
+        "kind": "cash",
+        "ref": "",
+        "category": "Cash",
         "credits": 1500,
+        "tl": null,
+        "constraint": "",
+        "onRepeat": "another",
+        "count": 1,
+        "redeemed": true,
+        "item": "",
+        "uuid": "",
+        "surrendered": false,
+        "note": "",
         "provenance": {
           "term": 4,
           "career": "iqzmh6vqlGhDOvpA",
           "table": "muster",
           "note": "Cash"
+        }
+      },
+      {
+        "kind": "characteristic",
+        "category": "Social +1",
+        "count": 1,
+        "redeemed": true,
+        "provenance": {
+          "term": 4,
+          "career": "iqzmh6vqlGhDOvpA",
+          "table": "muster",
+          "note": "Other Benefits"
         },
-        "category": "Cash",
         "ref": "",
+        "credits": null,
         "tl": null,
         "constraint": "",
         "onRepeat": "another",

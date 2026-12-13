@@ -302,9 +302,72 @@
         }
       },
       {
+        "kind": "characteristic",
+        "ref": "",
+        "category": "Education +1",
+        "credits": null,
+        "tl": null,
+        "constraint": "",
+        "onRepeat": "another",
+        "count": 1,
+        "redeemed": true,
+        "item": "",
+        "uuid": "",
+        "surrendered": false,
+        "note": "",
+        "provenance": {
+          "term": 6,
+          "career": "gQmlt6zuHU1V0yaQ",
+          "table": "muster",
+          "note": "Other Benefits"
+        }
+      },
+      {
         "kind": "contact",
         "ref": "ally",
         "category": "Ally",
+        "credits": null,
+        "tl": null,
+        "constraint": "",
+        "onRepeat": "another",
+        "count": 1,
+        "redeemed": true,
+        "item": "",
+        "uuid": "",
+        "surrendered": false,
+        "note": "",
+        "provenance": {
+          "term": 6,
+          "career": "gQmlt6zuHU1V0yaQ",
+          "table": "muster",
+          "note": "Other Benefits"
+        }
+      },
+      {
+        "kind": "shipShare",
+        "ref": "",
+        "category": "Ship Share +2",
+        "credits": null,
+        "tl": null,
+        "constraint": "",
+        "onRepeat": "another",
+        "count": 1,
+        "redeemed": true,
+        "item": "",
+        "uuid": "",
+        "surrendered": false,
+        "note": "",
+        "provenance": {
+          "term": 6,
+          "career": "gQmlt6zuHU1V0yaQ",
+          "table": "muster",
+          "note": "Other Benefits"
+        }
+      },
+      {
+        "kind": "characteristic",
+        "ref": "",
+        "category": "Education +1",
         "credits": null,
         "tl": null,
         "constraint": "",

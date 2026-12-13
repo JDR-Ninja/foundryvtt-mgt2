@@ -2657,7 +2657,7 @@ async function skillLibrary(actor) {
     const names = [...Grants.skills(actor), ...game.items.filter(isSkill)].map(item => item.name);
     names.push(...(await CareerLibrary.entries(["system.subType"])).map(({ entry }) => entry).filter(isSkill)
         .map(entry => entry.name));
-    return [...new Map(names.map(name => [MGT2Helper.skillSlug(name), name])).values()]
+    return [...new Map(names.map(name => [MGT2Helper.skillKey(name), name])).values()]
         .sort((a, b) => a.localeCompare(b, game.i18n.lang));
 }
 

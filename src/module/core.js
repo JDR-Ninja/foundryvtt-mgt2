@@ -16,6 +16,7 @@ import {
   WeaponData,
   ItemContainerData,
   RoleData,
+  SkillsetData,
   SpeciesData
 } from "./datamodels.js";
 
@@ -56,6 +57,7 @@ import { answerRequest, registerRequestAnswer } from "./request-answer.js";
 import { parseRequest, registerRequestEnricher } from "./request-enricher.js";
 import { Docket } from "./docket.js";
 import { registerActiveEffects } from "./effects.js";
+import { registerSkillViews } from "./skill-views.js";
 import { registerSpaceCanvas } from "./space-canvas.js";
 import { MGT2Helper } from "./helper.js";
 import { Rules } from "./rules.js";
@@ -385,6 +387,7 @@ Hooks.once("init", async function () {
   // The document class, the statuses and the config sheet; `CONFIG.ActiveEffect.dataModels.base` is
   // left alone, because core already declares `changes` there.
   registerActiveEffects();
+  registerSkillViews();
   registerCombatantContextOptions();
   // The token ruler, which reads the range band off a scene flagged for space.
   registerSpaceCanvas();
@@ -495,7 +498,8 @@ Hooks.once("init", async function () {
     "passage": PassageData,
     "component": ComponentData,
     "drug": DrugData,
-    "ammunition": AmmunitionData
+    "ammunition": AmmunitionData,
+    "skillset": SkillsetData
   });
 
 

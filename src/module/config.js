@@ -59,15 +59,14 @@ MGT2.TaskChain = Object.freeze([
 ]);
 
 // Core p.76. `dm` is what the REACTOR imposes on the attacker; announced, never applied.
-// `skills` holds the printed name in English and in Modül's French, as `MGT2.FirstAidSkills` does:
-// the level is read off a skill Item the referee named, and one literal only ever matches one table.
+// `skills` holds English names, as every skill list here does; the vocabulary reads them in every language.
 MGT2.CombatReactions = Object.freeze({
     dodge: {label: "MGT2.CombatReactions.dodge", icon: "fa-solid fa-person-running",
-        characteristic: "dexterity", skills: ["athletics (dexterity)", "athlétisme (dextérité)"]},
+        characteristic: "dexterity", skills: ["athletics (dexterity)"]},
     dive: {label: "MGT2.CombatReactions.dive", icon: "fa-solid fa-person-falling",
         dm: -2, noCover: -1, forgoes: true},
     parry: {label: "MGT2.CombatReactions.parry", icon: "fa-solid fa-shield-halved",
-        skills: ["melee", "mêlée"]}
+        skills: ["melee"]}
 });
 
 // Core p.73. DM±6 on Initiative for the first round only — and Initiative is rolled once.
@@ -96,7 +95,7 @@ MGT2.EffectBands = Object.freeze({
 MGT2.Untrained = Object.freeze({
     dm: -3,
     max: 3,
-    skills: Object.freeze(["Jack-of-All-Trades", "Polyvalent"])
+    skills: Object.freeze(["Jack-of-All-Trades"])
 });
 
 // Core folio 75. Damage during an Extended Action forces a check at `dm` per point; failure loses
@@ -227,10 +226,9 @@ MGT2.JumpGravity = Object.freeze({
     serious: "MGT2.Jump.Gravity.serious"
 });
 
-// Core folio 78. Nothing declares a grapple: the opposed Melee (unarmed) check IS the declaration,
-// and `skills` matches the rolled free-text name in both shipped languages.
+// Core folio 78. Nothing declares a grapple: the opposed Melee (unarmed) check IS the declaration.
 MGT2.Grapple = Object.freeze({
-    skills: Object.freeze(["melee", "mêlée"]),
+    skills: Object.freeze(["melee"]),
     outcomes: Object.freeze({
         prone: {label: "MGT2.Grapple.Outcomes.prone"},
         disarm: {label: "MGT2.Grapple.Outcomes.disarm", takes: 6},
@@ -338,16 +336,16 @@ MGT2.DamageTransforms = Object.freeze({
 });
 
 // Core p.82. The names a rolled free-text skill is matched against to offer the first-aid button.
-MGT2.FirstAidSkills = Object.freeze(["medic", "médecine"]);
-MGT2.VehicleGunnerySkills = Object.freeze(["heavy weapons (vehicle)", "armes lourdes (véhicule)"]);
+MGT2.FirstAidSkills = Object.freeze(["medic"]);
+MGT2.VehicleGunnerySkills = Object.freeze(["heavy weapons (vehicle)"]);
 
 // Core p.181, HG p.19-21: the sensor grade covers Electronics (comms) and (sensors); a command bridge, Tactics (naval) DM+1.
 MGT2.ShipCheckSkills = Object.freeze({
-    sensors: {skills: ["electronics", "électronique"], specialities: ["sensors", "capteurs", "comms"]},
-    navalTactics: {skills: ["tactics", "tactique"], specialities: ["naval", "navale"]},
+    sensors: {skills: ["electronics"], specialities: ["sensors", "comms"]},
+    navalTactics: {skills: ["tactics"], specialities: ["naval"]},
     // Core folio 170's "checks to control spacecraft" are folio 154's "all Pilot checks".
-    pilot: {skills: ["pilot", "pilote"]},
-    jumpDrive: {skills: ["engineer", "ingénieur"], specialities: ["j-drive", "propulseur-s", "propulseur de saut"]}
+    pilot: {skills: ["pilot"]},
+    jumpDrive: {skills: ["engineer"], specialities: ["j-drive"]}
 });
 
 // CSC folio 66's exception: Interface runs alongside one other Bandwidth 0 program. A name only.
@@ -1324,17 +1322,16 @@ MGT2.ShipCriticals = Object.freeze({
 });
 
 // Core folio 159's spare-parts tons at Effect 1-6; folio 172 patches on Engineer, folio 159 repairs on
-// Engineer or Mechanic, its drones patch on Electronics (remote ops). English and Modül's French names.
+// Engineer or Mechanic, its drones patch on Electronics (remote ops).
 MGT2.SpareParts = Object.freeze([1, 0.8, 0.6, 0.4, 0.2, 0]);
 MGT2.RepairSkills = Object.freeze({
-    engineer: {label: "MGT2.Repair.Skills.engineer", names: ["engineer", "ingénieur"], modes: ["patch", "repair"]},
-    mechanic: {label: "MGT2.Repair.Skills.mechanic", names: ["mechanic", "mécanique"], modes: ["repair"]},
+    engineer: {label: "MGT2.Repair.Skills.engineer", names: ["engineer"], modes: ["patch", "repair"]},
+    mechanic: {label: "MGT2.Repair.Skills.mechanic", names: ["mechanic"], modes: ["repair"]},
     remoteOps: {label: "MGT2.Repair.Skills.remoteOps", modes: ["patch"], drones: true,
-        names: ["electronics (remote ops)", "électronique (téléopérations)"]}
+        names: ["electronics (remote ops)"]}
 });
 MGT2.RepairSpecialities = Object.freeze({
-    mDrive: ["m-drive", "propulseur-m"], jDrive: ["j-drive", "propulseur-s"],
-    powerPlant: ["power", "énergie"], crew: ["life support", "support de vie"]
+    mDrive: ["m-drive"], jDrive: ["j-drive"], powerPlant: ["power"], crew: ["life support"]
 });
 MGT2.RepairDrones = Object.freeze(["repair drone", "drones de reparation"]);
 
@@ -2280,16 +2277,16 @@ MGT2.SpeculativeTrade = Object.freeze({
 });
 
 // Core p.241: three checks find a supplier, told apart by what is being sought. `names` is matched
-// against the roller's own skill Items, so each carries the French name Modül's books print.
+// against the roller's own skill Items.
 MGT2.SupplierSearch = Object.freeze({
     broker: Object.freeze({label: "MGT2.Trade.Search.broker",
-        names: Object.freeze(["broker", "courtier"]),
+        names: Object.freeze(["broker"]),
         characteristics: Object.freeze(["education", "social"]), dice: 1, unit: "days"}),
     streetwise: Object.freeze({label: "MGT2.Trade.Search.streetwise",
-        names: Object.freeze(["streetwise", "sens de la rue"]),
+        names: Object.freeze(["streetwise"]),
         characteristics: Object.freeze(["education", "social"]), dice: 1, unit: "days"}),
     online: Object.freeze({label: "MGT2.Trade.Search.online",
-        names: Object.freeze(["admin", "administration"]),
+        names: Object.freeze(["admin"]),
         characteristics: Object.freeze(["education"]), dice: 1, unit: "hours", minTL: 8})
 });
 
@@ -2838,7 +2835,7 @@ MGT2.CreationLimits = Object.freeze({
     // Jack-of-All-Trades; folio 20: the other "can be Contacts, Allies or even Rivals", or none of them.
     connections: 2,
     connectionLevel: 3,
-    connectionExcluded: Object.freeze(["Jack-of-All-Trades", "Polyvalent"]),
+    connectionExcluded: Object.freeze(["Jack-of-All-Trades"]),
     connectionRelations: Object.freeze(["Connection", "Contact", "Allie", "Rival"]),
     // "One of your Contacts or Allies betrays you" — a Rival or an Enemy has nothing left to turn.
     convertibleRelations: Object.freeze(["Contact", "Allie"])
@@ -2856,7 +2853,7 @@ MGT2.MusterOut = Object.freeze({
         Object.freeze({ upTo: 6, rolls: 3, dm: 1 })
     ]),
     // "A Traveller with the Gambler skill gains DM+1 to all rolls on Cash columns" — any level of it.
-    cashSkill: Object.freeze({ skills: Object.freeze(["Gambler", "Flambeur"]), dm: 1 }),
+    cashSkill: Object.freeze({ skills: Object.freeze(["Gambler"]), dm: 1 }),
     // Folio 48's five rows are one progression, which is what "Cr2000 per term beyond 8" continues.
     pension: Object.freeze({ fromTerms: 5, base: 10000, perTerm: 2000 }),
     // Two pensions that are not the pension: a ship given up, and a Ship Share never spent on a hull.
@@ -2914,11 +2911,11 @@ MGT2.Benefits = Object.freeze({
 // Folio 228's Psionic Training table.
 MGT2.PsionicTraining = Object.freeze({
     talents: Object.freeze([
-        Object.freeze({ key: "telepathy", dm: 4, skills: Object.freeze(["Telepathy", "Télépathie"]) }),
+        Object.freeze({ key: "telepathy", dm: 4, skills: Object.freeze(["Telepathy"]) }),
         Object.freeze({ key: "clairvoyance", dm: 3, skills: Object.freeze(["Clairvoyance"]) }),
-        Object.freeze({ key: "telekinesis", dm: 2, skills: Object.freeze(["Telekinesis", "Télékinésie"]) }),
-        Object.freeze({ key: "awareness", dm: 1, skills: Object.freeze(["Awareness", "Conscience"]) }),
-        Object.freeze({ key: "teleportation", dm: 0, skills: Object.freeze(["Teleportation", "Téléportation"]) })
+        Object.freeze({ key: "telekinesis", dm: 2, skills: Object.freeze(["Telekinesis"]) }),
+        Object.freeze({ key: "awareness", dm: 1, skills: Object.freeze(["Awareness"]) }),
+        Object.freeze({ key: "teleportation", dm: 0, skills: Object.freeze(["Teleportation"]) })
     ]),
     perAttempt: -1,
     // The psionics chapter prints no difficulty for the learning check; folio 61 covers that case.
@@ -2972,10 +2969,10 @@ MGT2.TrainingCosts = Object.freeze({
 // Core p.55: Athletics does not use EDU but "the appropriate physical characteristics (STR, DEX or
 // END)".
 MGT2.AthleticsTraining = Object.freeze({
-    skills: Object.freeze(["athletics", "athlétisme"]),
+    skills: Object.freeze(["athletics"]),
     specialities: Object.freeze({
-        strength: Object.freeze(["strength", "force"]),
-        dexterity: Object.freeze(["dexterity", "dextérité"]),
+        strength: Object.freeze(["strength"]),
+        dexterity: Object.freeze(["dexterity"]),
         endurance: Object.freeze(["endurance"])
     })
 });

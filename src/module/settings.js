@@ -12,6 +12,7 @@ import { ASK_AGAIN_SETTING, ASK_SAME_SETTING, NUDGE_MODES, refreshAskTheSame, re
     VISIBILITY_MODES } from "./request.js";
 import { refreshRuleUI, RULES, ruleSetting, SEEDED_SETTING } from "./rules.js";
 import { OptionalRulesMenu } from "./rules-menu.js";
+import { FOLLOW_COMBAT_SETTING, followFight } from "./skill-views.js";
 
 const { fields } = foundry.data;
 
@@ -340,6 +341,17 @@ export const registerSettings = function () {
         type: Boolean,
         requiresReload: false,
         onChange: onCvd
+    });
+
+    game.settings.register("mgt2", FOLLOW_COMBAT_SETTING, {
+        name: "MGT2.Settings.skillsFollowCombat.name",
+        hint: "MGT2.Settings.skillsFollowCombat.hint",
+        scope: "client",
+        config: true,
+        default: true,
+        type: Boolean,
+        requiresReload: false,
+        onChange: followFight
     });
 
     game.settings.register("mgt2", "paletteMotionReduced", {

@@ -1,0 +1,2 @@
+{{! Play reads the prepared level; edit types the stored one. No name: the sheet writes it to the Item. }}
+<span class="lvl play-only{{#unless skill.system.level}} zero{{/unless}}"><span class="pips" aria-hidden="true">{{#each skill.pips as |on|}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}</span>{{skill.system.level}}</span><input type="number" class="f num lvl-in edit-only" id="{{@root.rootId}}-level-{{skill._id}}" data-item-level value="{{skill.storedLevel}}" min="0" step="1" aria-label="{{localize 'MGT2.Actor.SkillLevel' name=skill.rollName}}">

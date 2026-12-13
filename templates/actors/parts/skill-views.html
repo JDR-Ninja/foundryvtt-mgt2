@@ -1,0 +1,8 @@
+{{! Three readings of the one block, picked on this window and never stored; links, so an observer's sheet leaves them live. }}
+{{#if skillViews}}
+<span class="seg skill-views" role="group" aria-label="{{localize 'MGT2.Actor.Skills'}}">
+	{{#each skillViews as |view|}}
+	<a class="{{#if view.on}}on{{/if}}" role="button" data-action="skillView" data-view="{{view.key}}" aria-pressed="{{view.on}}">{{localize view.label}}</a>
+	{{/each}}
+</span>
+{{/if}}

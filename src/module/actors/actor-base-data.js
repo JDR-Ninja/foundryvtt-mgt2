@@ -469,7 +469,7 @@ export class ActorBaseData extends foundry.abstract.TypeDataModel {
         const slugs = [];
         for (const item of this.parent?.items ?? []) {
             if ((item.type !== "talent") || (item.system.subType !== "skill")) continue;
-            slugs.push(MGT2Helper.skillSlug(item.name));
+            slugs.push(MGT2Helper.skillKey(item.name));
         }
         for (const effect of this.parent?.allApplicableEffects() ?? []) {
             for (const change of effect.system?.changes ?? []) {
@@ -697,7 +697,7 @@ export class ActorBaseData extends foundry.abstract.TypeDataModel {
             if (dm === 0) continue;
             // Hyphenated, never dotted: the prompt names a form control after this key.
             sources.push({ key: `armor-${item.id}`, label: "MGT2.Actor.ArmorSkill", dm,
-                params: { armor: item.name, skill: (best?.row ?? rows[0]).name } });
+                params: { armor: item.name, skill: MGT2Helper.skillLabel((best?.row ?? rows[0]).name) } });
         }
         return sources;
     }
@@ -736,7 +736,7 @@ export class ActorBaseData extends foundry.abstract.TypeDataModel {
                     && !outranked.has(`${item.id}/${ActorBaseData.#skillGroup(name)}`)) : row.skills;
                 if (!names.length) continue;
                 Object.assign(source, { skills: ActorBaseData.#rowSkills(held, names),
-                    skillSlugs: names.map(name => MGT2Helper.skillSlug(name)) }, augment
+                    skillSlugs: names.map(name => MGT2Helper.skillKey(name)) }, augment
                     ? { label: "MGT2.Actor.AugmentSkill", params: { augment: item.name, skill: names.join(", ") }, hint: "" }
                     : { params: { item: item.name, detail: names.join(", ") } });
             } else if (row.target === "characteristic") {
@@ -773,7 +773,7 @@ export class ActorBaseData extends foundry.abstract.TypeDataModel {
                     initiative: row.target === "initiative" });
             } else if (row.target === "skills") {
                 Object.assign(source, { skills: ActorBaseData.#rowSkills(held, row.skills),
-                    skillSlugs: row.skills.map(name => MGT2Helper.skillSlug(name)),
+                    skillSlugs: row.skills.map(name => MGT2Helper.skillKey(name)),
                     hint: "MGT2.RollPrompt.SpeciesTraitHint" }, row.skills.length
                     ? { label: "MGT2.RollPrompt.SpeciesTrait", params: { trait, condition: row.skills.join(", ") } } : {});
             }
@@ -809,14 +809,22 @@ export class ActorBaseData extends foundry.abstract.TypeDataModel {
         const sources = [];
         const held = this.parent.items
             .filter(item => (item.type === "talent") && (item.system.subType === "skill"));
-        for (const [slug, modifier] of Object.entries(this.modifiers.skills)) {
+        // A stored key may be a held Item's name slug, `pilote` for Pilote: it joins that Item's identity.
+        const legacy = new Map(held.map(item => [MGT2Helper.skillSlug(item.name), MGT2Helper.skillKey(item.name)]));
+        const totals = new Map();
+        for (const [stored, modifier] of Object.entries(this.modifiers.skills)) {
             const dm = modifier.custom + modifier.auto + modifier.effect;
             if (!Number.isFinite(dm) || (dm === 0)) continue;
+            const slug = legacy.get(stored) ?? MGT2Helper.skillKey(stored);
+            totals.set(slug, (totals.get(slug) ?? 0) + dm);
+        }
+        for (const [slug, dm] of totals) {
+            if (dm === 0) continue;
             const items = held.filter(item => MGT2Helper.isSkillOrSpecialityOf(item.name, slug));
             const others = MGT2Helper.otherSpecialities(held)
                 .filter(entry => MGT2Helper.isSkillOrSpecialityOf(entry.term, slug));
-            const name = items.find(item => MGT2Helper.skillSlug(item.name) === slug)?.name
-                ?? slug.replaceAll("-", " ").titleCase();
+            const found = items.find(item => MGT2Helper.skillKey(item.name) === slug);
+            const name = found ? MGT2Helper.skillLabel(found.name) : slug.replaceAll("-", " ").titleCase();
             sources.push({ key: `skill-${slug}`, label: "MGT2.Actor.SkillDM", dm, skillSlug: slug,
                 params: { skill: name },
                 skills: [...items.map(item => item.id), ...others.map(entry => entry._id)] });
@@ -837,7 +845,7 @@ export class ActorBaseData extends foundry.abstract.TypeDataModel {
     }
 
     static #skillGroup(name) {
-        return MGT2Helper.skillSlug(MGT2Helper.skillParent(name) ?? name);
+        return MGT2Helper.skillKey(MGT2Helper.skillParent(name) ?? name);
     }
 
     /** CSC p.53, p.54, p.61: the fitted augments another one outranks, by skill, by subdermal armour, by characteristic. */

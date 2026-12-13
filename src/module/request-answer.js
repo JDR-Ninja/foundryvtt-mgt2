@@ -216,7 +216,7 @@ function bestCharacteristic(actor, offered) {
 
 /** What the answer card is called: the skill asked for, or the characteristic that stood in for it. */
 function answerLabel(actor, asked) {
-    if ( (asked.skillMode === "named") && asked.skill ) return asked.skill;
+    if ( (asked.skillMode === "named") && asked.skill ) return MGT2Helper.skillLabel(asked.skill);
     const key = (asked.chars.length === 1) ? asked.chars[0]
         : bestCharacteristic(actor, asked.chars);
     return key ? game.i18n.localize(MGT2.Characteristics[key] ?? key)

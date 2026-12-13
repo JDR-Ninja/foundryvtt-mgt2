@@ -10,7 +10,7 @@
 		{{#each skills as |skill|}}
 		<li class="drag-item-list" data-item-id="{{skill._id}}">
 			<button type="button" class="roll" data-action="roll" data-roll="skill" data-roll-skill="{{skill._id}}">{{skill.rollName}}</button>
-			<span class="lvl{{#unless skill.system.level}} zero{{/unless}}"><span class="pips" aria-hidden="true">{{#each skill.pips as |on|}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}</span>{{skill.system.level}}</span>
+			{{> systems/mgt2/templates/actors/parts/skill-level.html skill=skill}}
 			<span class="acts edit-only">
 				<a data-action="itemEdit" data-tooltip="{{localize 'MGT2.Actor.EditSkill'}}"><i class="fas fa-edit"></i></a>
 				<a data-action="itemDelete" data-tooltip="{{localize 'MGT2.Actor.DeleteSkill'}}"><i class="fas fa-trash"></i></a>

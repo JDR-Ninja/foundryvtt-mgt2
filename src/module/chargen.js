@@ -84,6 +84,8 @@ function createCounterEntryField() {
 
 export const CHARGEN_SCOPE = "mgt2";
 export const CHARGEN_KEY = "chargen";
+/** The flag a finished Traveller's package picks move to: `{name, picks}`. */
+export const PACKAGE_TAKEN_KEY = "packageTaken";
 
 /**
  * Reading and writing creation state, and the four derivations the term loop is not allowed to
@@ -136,6 +138,13 @@ export const Chargen = {
     /** The "finished" action, discarding exactly the state that should not survive creation. */
     async finish(actor) {
         if ( !this.isInCreation(actor) ) return actor;
+        // Folio 50's package is the table's: what this Traveller took must outlive their creation,
+        // or the pool gets a pick back that raised a skill they already held.
+        const picks = this.read(actor).packagePicks;
+        if ( picks.length ) {
+            const pool = game.settings.get(CHARGEN_SCOPE, "chargenPackage")?.name ?? "";
+            await actor.setFlag(CHARGEN_SCOPE, PACKAGE_TAKEN_KEY, { name: pool, picks: [...picks] });
+        }
         return actor.unsetFlag(CHARGEN_SCOPE, CHARGEN_KEY);
     },
 

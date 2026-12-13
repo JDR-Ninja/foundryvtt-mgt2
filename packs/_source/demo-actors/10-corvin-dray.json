@@ -212,6 +212,27 @@
         }
       },
       {
+        "kind": "characteristic",
+        "ref": "",
+        "category": "Strength +1",
+        "credits": null,
+        "tl": null,
+        "constraint": "",
+        "onRepeat": "another",
+        "count": 1,
+        "redeemed": true,
+        "item": "",
+        "uuid": "",
+        "surrendered": false,
+        "note": "",
+        "provenance": {
+          "term": 3,
+          "career": "CTpjCJ7mJjlppH6M",
+          "table": "muster",
+          "note": "Other Benefits"
+        }
+      },
+      {
         "kind": "cash",
         "count": 1,
         "redeemed": true,

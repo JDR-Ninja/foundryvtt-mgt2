@@ -39,6 +39,7 @@
 		<div class="sect">
 			<h3>{{localize 'MGT2.Actor.Skills'}}</h3>
 			<span class="count">{{skills.length}}</span>
+			{{> systems/mgt2/templates/actors/parts/skill-views.html}}
 			<a class="add edit-only" data-action="itemCreate" data-type-item="talent" data-subtype="skill" data-create-name="{{localize 'MGT2.Actor.NewSkill'}}" data-tooltip="{{localize 'MGT2.Actor.AddSkill'}}"><i class="fa-solid fa-plus"></i></a>
 		</div>
 
@@ -98,7 +99,7 @@
 		</div>
 		{{/if}}
 
-		{{#if skills.length}}
+		{{! Drawn with no skill too: the unskilled row is the only roll such an actor has. }}
 		<table class="rows">
 			<thead>
 				<tr>
@@ -108,17 +109,18 @@
 				</tr>
 			</thead>
 			<tbody>
-				{{#each skills as |skill|}}
+				{{#each skillRows as |skill|}}
 				<tr class="drag-item-list" data-item-id="{{skill._id}}">
 					<td><button type="button" class="roll" data-action="roll" data-roll="skill" data-roll-skill="{{skill._id}}">{{skill.rollName}}</button></td>
 					{{! Four pips beside the level, filled up to it; past four the number alone carries it. }}
-					<td class="c num"><span class="lvl{{#unless skill.system.level}} zero{{/unless}}"><span class="pips" aria-hidden="true">{{#each skill.pips as |on|}}<i class="{{#if on}}on{{/if}}"></i>{{/each}}</span>{{skill.system.level}}</span></td>
-					{{> systems/mgt2/templates/actors/parts/row-controls.html edit="MGT2.Actor.EditSkill" del="MGT2.Actor.DeleteSkill"}}
+					<td class="c num">{{> systems/mgt2/templates/actors/parts/skill-level.html skill=skill}}</td>
+					{{> systems/mgt2/templates/actors/parts/row-controls.html edit="MGT2.Actor.EditSkill" del="MGT2.Actor.DeleteSkill" mark=skill.mark markName=skill.rollName}}
 				</tr>
 				{{/each}}
+				{{> systems/mgt2/templates/actors/parts/skill-unheld.html align="c"}}
 			</tbody>
+			{{> systems/mgt2/templates/actors/parts/skill-unskilled.html align="c"}}
 		</table>
-		{{/if}}
 	</div>
 
 	{{#if showPsionicTalents}}

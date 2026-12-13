@@ -2,7 +2,7 @@
 	{{! This header carries no control, so alone in its tab it is dropped outright rather than left
 	    as an empty rule under a nav entry that already says Description. }}
 	{{#unless bare}}<div class="sect"><h3>{{localize 'MGT2.Items.Description'}}</h3></div>{{/unless}}
-	{{#if (eq item.type "contact")}}
+	{{#if proseDescription}}
 	<prose-mirror name="system.description" value="{{system.description}}" toggled>{{{enriched.description}}}</prose-mirror>
 	{{else}}
 	{{! Guarded, because an empty flex child still spends the block's gap: a compendium item whose

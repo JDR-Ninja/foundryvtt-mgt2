@@ -311,8 +311,8 @@ export class TravellerItem extends Item {
     // the same way.
     if (this.type === "talent") {
       const speciality = this.system.skill.speciality;
-      let label = (speciality && !MGT2Helper.nameStatesSpeciality(this.name, speciality))
-        ? `${this.name} (${speciality})` : this.name;
+      let label = MGT2Helper.skillLabel((speciality && !MGT2Helper.nameStatesSpeciality(this.name, speciality))
+        ? `${this.name} (${speciality})` : this.name);
       if (level && (this.system.level !== 0)) label += ` (${MGT2Helper.signed(this.system.level)})`;
       return label;
     }

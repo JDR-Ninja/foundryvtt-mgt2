@@ -34,6 +34,8 @@ export class CharacterData extends ActorBaseData {
 
         return Object.assign(schema, withPersonal(), {
             biography: new fields.HTMLField({ required: false, blank: true, trim: true, initial: "" }),
+            combatSkills: new fields.ArrayField(new fields.StringField({ required: true, blank: false, trim: true }),
+                { initial: [] }),
 
             characteristics: new fields.SchemaField({
                 strength: createCharacteristicField(true),
@@ -483,9 +485,8 @@ export class CharacterData extends ActorBaseData {
         const athletics = MGT2.AthleticsTraining;
         if ( (target.kind !== "skill")
             || !athletics.skills.some(name => MGT2Helper.matchesSkill(target.key, name)) ) return "education";
-        const speciality = /\(([^)]*)\)\s*$/.exec(target.key)?.[1].trim().toLowerCase() ?? "";
-        return Object.keys(athletics.specialities).find(key =>
-            athletics.specialities[key].includes(speciality)) ?? "education";
+        return Object.keys(athletics.specialities).find(key => athletics.specialities[key].some(speciality =>
+            athletics.skills.some(skill => MGT2Helper.matchesSkill(target.key, `${skill} (${speciality})`)))) ?? "education";
     }
 
     /**
@@ -583,7 +584,7 @@ export class CharacterData extends ActorBaseData {
                     || beside.some(other => named(other, rule.skilled)))
                 : beside.some(other => named(other, rule.unskilled));
             if (!access) continue;
-            const slug = MGT2Helper.skillSlug(skill);
+            const slug = MGT2Helper.skillKey(skill);
             if ((best.get(slug)?.rating ?? 0) >= rating) continue;
             best.set(slug, { slug, skill, rating, held, program: item.name, ceiling: 8 + (2 * rating),
                 characteristics: rule.characteristics });

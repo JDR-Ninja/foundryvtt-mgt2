@@ -406,7 +406,7 @@ function lineDetail(request, read, actor, showTarget, opposed = null) {
         // This client could not match the typed name against that actor's own Items, so the line is
         // open-skill for this line only — which is the whole reason the third state exists.
         if ( read.skillItem === UNRESOLVED ) {
-            parts.push(game.i18n.format("MGT2.Request.Line.OpenSkill", { skill: asked.skill }));
+            parts.push(game.i18n.format("MGT2.Request.Line.OpenSkill", { skill: MGT2Helper.skillLabel(asked.skill) }));
         }
         else if ( read.skillItem === null ) parts.push(untrainedLabel(actor, asked.skill));
         else {
@@ -416,7 +416,7 @@ function lineDetail(request, read, actor, showTarget, opposed = null) {
             const item = actor?.items?.get(read.skillItem);
             const other = item ? null : otherSpeciality(actor, read.skillItem);
             parts.push(item ? `${item.getRollDisplay(false)} ${item.system.level ?? 0}`
-                : (other ? `${other.name} 0` : asked.skill));
+                : (other ? `${other.name} 0` : MGT2Helper.skillLabel(asked.skill)));
         }
     }
     parts.push(charsLabel(asked.chars));
@@ -583,7 +583,7 @@ function cardContext(request) {
         who: [game.i18n.localize("MGT2.Request.Card"), stateLabel].filter(part => part).join(" · "),
         demand: (request.skillMode === "none") ? game.i18n.localize("MGT2.Request.SkillMode.none")
             : (((request.skillMode === "open") || !request.skill)
-                ? game.i18n.localize("MGT2.Request.Chat.AnySkill") : request.skill),
+                ? game.i18n.localize("MGT2.Request.Chat.AnySkill") : MGT2Helper.skillLabel(request.skill)),
         rung,
         reason: withdrawn ? game.i18n.localize("MGT2.Request.Chat.Withdrawn") : request.flavor,
         quote: !withdrawn,

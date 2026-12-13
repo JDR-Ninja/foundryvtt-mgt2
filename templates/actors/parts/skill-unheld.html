@@ -1,0 +1,11 @@
+{{! The skills this actor lacks, at the unskilled DM: derived, so no Item and no handle. }}
+{{#each unheldSkills as |row|}}
+<tr class="unheld" data-derived="untrained" data-skill-name="{{row.name}}">
+	<td>{{#if row.roll}}<button type="button" class="roll" data-action="roll" data-roll="skill" data-roll-skill="NP" data-skill-name="{{row.name}}" data-tooltip="{{row.rollTip}}">{{row.label}}</button>{{else}}<span class="nm">{{row.label}}</span>{{/if}}</td>
+	<td class="{{../align}} num">{{@root.untrained.display}}</td>
+	<td class="r">{{#if row.mark}}<div class="acts">
+		<a class="{{#if row.mark.on}}on{{/if}}" data-action="combatMark" data-skill-name="{{row.name}}" data-tooltip="{{row.mark.tip}}" aria-pressed="{{row.mark.on}}"><i class="fa-solid fa-crosshairs"></i></a>
+		<a data-action="skillAdd" data-skill-name="{{row.name}}" data-tooltip="{{row.addTip}}"><i class="fa-solid fa-plus"></i></a>
+	</div>{{/if}}</td>
+</tr>
+{{/each}}

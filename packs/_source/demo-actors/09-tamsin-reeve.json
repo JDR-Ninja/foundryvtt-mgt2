@@ -206,6 +206,69 @@
     ],
     "entitlements": [
       {
+        "kind": "shipShare",
+        "ref": "",
+        "category": "Ship Share +1",
+        "credits": null,
+        "tl": null,
+        "constraint": "",
+        "onRepeat": "another",
+        "count": 1,
+        "redeemed": true,
+        "item": "",
+        "uuid": "",
+        "surrendered": false,
+        "note": "",
+        "provenance": {
+          "term": 5,
+          "career": "fBrNupD4fikGXbZH",
+          "table": "muster",
+          "note": "Other Benefits"
+        }
+      },
+      {
+        "kind": "characteristic",
+        "ref": "",
+        "category": "Endurance +1",
+        "credits": null,
+        "tl": null,
+        "constraint": "",
+        "onRepeat": "another",
+        "count": 1,
+        "redeemed": true,
+        "item": "",
+        "uuid": "",
+        "surrendered": false,
+        "note": "",
+        "provenance": {
+          "term": 5,
+          "career": "fBrNupD4fikGXbZH",
+          "table": "muster",
+          "note": "Other Benefits"
+        }
+      },
+      {
+        "kind": "contact",
+        "ref": "",
+        "category": "Contact ×1",
+        "credits": null,
+        "tl": null,
+        "constraint": "",
+        "onRepeat": "another",
+        "count": 1,
+        "redeemed": true,
+        "item": "",
+        "uuid": "",
+        "surrendered": false,
+        "note": "",
+        "provenance": {
+          "term": 5,
+          "career": "fBrNupD4fikGXbZH",
+          "table": "muster",
+          "note": "Other Benefits"
+        }
+      },
+      {
         "kind": "cash",
         "ref": "",
         "category": "Cash",
@@ -249,17 +312,38 @@
       },
       {
         "kind": "cash",
+        "ref": "",
+        "category": "Cash",
+        "credits": 9000,
+        "tl": null,
+        "constraint": "",
+        "onRepeat": "another",
         "count": 1,
         "redeemed": true,
-        "credits": 9000,
+        "item": "",
+        "uuid": "",
+        "surrendered": false,
+        "note": "",
         "provenance": {
           "term": 5,
           "career": "fBrNupD4fikGXbZH",
           "table": "muster",
           "note": "Cash"
+        }
+      },
+      {
+        "kind": "characteristic",
+        "category": "Social +1",
+        "count": 1,
+        "redeemed": true,
+        "provenance": {
+          "term": 5,
+          "career": "fBrNupD4fikGXbZH",
+          "table": "muster",
+          "note": "Other Benefits"
         },
-        "category": "Cash",
         "ref": "",
+        "credits": null,
         "tl": null,
         "constraint": "",
         "onRepeat": "another",

@@ -15,7 +15,10 @@
     "lint:packs": "node tools/lint-packs.mjs",
     "lint:packs:selftest": "node tools/lint-packs.mjs --selftest",
     "packs": "node tools/packs.mjs list",
-    "packs:extract": "node tools/packs.mjs extract"
+    "packs:extract": "node tools/packs.mjs extract",
+    "skills:build": "node tools/skill-names.mjs build",
+    "skills:check": "node tools/skill-names.mjs check",
+    "skills:selftest": "node tools/skill-names.mjs selftest"
   },
   "devDependencies": {
     "eslint": "^9.0.0",

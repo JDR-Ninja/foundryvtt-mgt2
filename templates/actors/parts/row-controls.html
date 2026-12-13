@@ -1,5 +1,6 @@
 <td class="r">
 	<div class="acts">
+		{{#if mark}}<a class="{{#if mark.on}}on{{/if}}" data-action="combatMark" data-skill-name="{{markName}}" data-tooltip="{{mark.tip}}" aria-pressed="{{mark.on}}"><i class="fa-solid fa-crosshairs"></i></a>{{/if}}
 		{{! The row's own schema decides, not the caller: a type that declares no `equipped` would
 		    write a key `DataField#clean` prunes, so the shield never lights and never errors. }}
 		{{#if canEquip}}<a class="{{#if toggle}}on{{/if}}" data-action="itemEquip" data-tooltip="{{localize 'MGT2.Actor.EquipUnequip'}}"><i class="fa-solid fa-shield-halved"></i></a>{{/if}}

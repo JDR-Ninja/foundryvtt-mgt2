@@ -55,6 +55,8 @@ export class NpcData extends ActorBaseData {
             subType: new fields.StringField({
                 required: true, blank: false, initial: "person", choices: MGT2.NpcSubTypes }),
             biography: new fields.HTMLField({ required: false, blank: true, trim: true, initial: "" }),
+            combatSkills: new fields.ArrayField(new fields.StringField({ required: true, blank: false, trim: true }),
+                { initial: [] }),
 
             characteristics: new fields.SchemaField({
                 strength: createCharacteristicField(true),

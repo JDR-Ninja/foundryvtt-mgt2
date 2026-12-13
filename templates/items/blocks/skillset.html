@@ -1,0 +1,48 @@
+{{! A group's rows: the name typed whole, speciality included, and a level from 0. The same skill twice
+    is two rows, as a printed package can list it. }}
+<div class="block skillsetblock" data-property="rows">
+	<div class="sect">
+		<h3>{{localize 'MGT2.Items.SkillsetRows'}}</h3>
+		<span class="count">{{system.rows.length}}</span>
+		<a class="add edit-only" data-action="entryCreate" data-blank='{"name": "", "level": 0}' data-tooltip="{{localize 'MGT2.Actor.AddSkill'}}"><i class="fa-solid fa-plus"></i></a>
+	</div>
+
+	{{#if system.rows.length}}
+	<table class="rows fixed">
+		<thead>
+			<tr>
+				<th>{{localize 'MGT2.Items.Skill'}}</th>
+				<th class="num r">{{localize 'MGT2.Items.Level'}}</th>
+				<th class="acts edit-only"></th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each system.rows as |row i|}}
+			<tr data-entry-index="{{i}}">
+				<td>
+					<span class="play-only">{{row.name}}</span>
+					<input class="f edit-only" type="text" name="system.rows.{{i}}.name" value="{{row.name}}" aria-label="{{localize 'MGT2.Items.Skill'}}" />
+				</td>
+				<td class="num r">
+					<span class="play-only">{{row.level}}</span>
+					<input class="f num edit-only" type="number" min="0" step="1" name="system.rows.{{i}}.level" value="{{row.level}}" data-dtype="Number" aria-label="{{localize 'MGT2.Items.Level'}}" />
+				</td>
+				<td class="r edit-only"><div class="acts"><a data-action="entryDelete" data-tooltip="{{localize 'MGT2.Actor.DeleteSkill'}}"><i class="fas fa-trash"></i></a></div></td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+	{{else}}
+	<p class="vacant play-only"><a data-action="toggleSheetMode"><i class="fa-solid fa-plus"></i> {{localize 'MGT2.Items.SkillsetRows'}} <b>0</b></a></p>
+	{{/if}}
+
+	{{! No name, so a submit carries nothing of it: the button reads it and adds rows. }}
+	<div class="paste edit-only">
+		<span class="lbl">{{localize 'MGT2.Items.SkillsetPaste'}}</span>
+		<textarea class="f" rows="2" data-skillset-paste aria-label="{{localize 'MGT2.Items.SkillsetPaste'}}"></textarea>
+		<div class="row">
+			<p class="hint">{{localize 'MGT2.Items.SkillsetPasteHint'}}</p>
+			<button type="button" class="btn" data-action="skillsetPaste"><i class="fa-solid fa-plus"></i> {{localize 'MGT2.Items.SkillsetPasteAdd'}}</button>
+		</div>
+	</div>
+</div>

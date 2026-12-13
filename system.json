@@ -274,6 +274,11 @@
 					"descriptionLong"
 				]
 			},
+			"skillset": {
+				"htmlFields": [
+					"description"
+				]
+			},
 			"talent": {},
 			"weapon": {}
 		},

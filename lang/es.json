@@ -40,6 +40,8 @@
   "TYPES.HINTS.Item.ammunition": "Cartuchos, y lo que sustituyen en el arma en la que se cargan. Vacío significa lo propio del arma.",
   "TYPES.Item.contract": "Contrato de recompensa",
   "TYPES.HINTS.Item.contract": "Un contrato de recompensa: la parte que se entrega a los Viajeros, y la del árbitro.",
+  "TYPES.Item.skillset": "Skill group",
+  "TYPES.HINTS.Item.skillset": "Una lista con nombre de habilidades y sus niveles, como el paquete que la mesa elige al final de la creación.",
   "TYPES.RegionBehavior.gravity": "Gravedad",
   "TYPES.HINTS.RegionBehavior.gravity": "Enuncia la banda y el MD que cuesta. No los aplica: la gravedad alta dura hasta la aclimatación, y ningún reloj de Foundry puede decírtelo.",
   "TYPES.RegionBehavior.temperature": "Temperatura",
@@ -327,6 +329,10 @@
       "paletteMotionReduced": {
         "name": "Movimiento reducido",
         "hint": "Conserva el relieve del estilo y quita su movimiento: nada se abre, se desliza ni fluye. La preferencia de movimiento reducido del sistema operativo hace lo mismo."
+      },
+      "skillsFollowCombat": {
+        "name": "Vista de combate durante una pelea",
+        "hint": "Una hoja muestra las habilidades marcadas para el combate mientras su personaje está en el combate activo, y vuelve a las habilidades poseídas cuando sale. Un personaje sin ninguna habilidad marcada nunca cambia de vista."
       },
       "campaignDay": {
         "name": "Día de campaña",
@@ -1343,6 +1349,7 @@
         "PackageName": "Paquete",
         "PackageSkills": "Habilidades",
         "PackageSave": "Guardar",
+        "PackageGroup": "Desde un Skill group",
         "Preplay": "antes de jugar hasta Cr{credits}",
         "PreplayHint": "El dinero que quede puede comprar equipo personal hasta este valor antes de jugar; los objetos más caros hay que buscarlos en juego.",
         "SoloTake": "Tomar una habilidad a nivel 1",
@@ -1898,6 +1905,20 @@
       "NewCareer": "Nueva carrera",
       "AddComputer": "Añadir computadora",
       "AddSkill": "Añadir habilidad",
+      "SkillsetFill": "Rellenar desde un Skill group",
+      "SkillsetNone": "Ningún Skill group en el mundo ni en un compendio",
+      "SkillsetGranted": {
+        "one": "{n} habilidad añadida o subida desde {group}",
+        "other": "{n} habilidades añadidas o subidas desde {group}"
+      },
+      "SkillsetHeld": {
+        "one": "{n} ya adquirida",
+        "other": "{n} ya adquiridas"
+      },
+      "SkillsetCut": {
+        "one": "{n} limitada por los topes de creación",
+        "other": "{n} limitadas por los topes de creación"
+      },
       "AddCareer": "Añadir carrera",
       "EditCareer": "Editar carrera",
       "Configuration": "Configuración",
@@ -2026,6 +2047,17 @@
       "ShowHiddenFields": "Mostrar los campos ocultos",
       "ShowPsionicTalents": "Mostrar los talentos psiónicos",
       "Skills": "Habilidades",
+      "SkillLevel": "Nivel de {name}",
+      "UnskilledRoll": "Hacer una tirada de una habilidad que este personaje no tiene",
+      "UnheldRoll": "Tirar {skill} sin la habilidad",
+      "UnheldAdd": "Añadir {skill} a nivel 0",
+      "CombatSkillMark": "Mostrar {skill} en la vista de combate",
+      "CombatSkillUnmark": "Quitar {skill} de la vista de combate",
+      "SkillView": {
+        "held": "Poseídas",
+        "all": "Todas",
+        "combat": "Combate"
+      },
       "Spend": "Gastar",
       "TabSkills": "Rasgos y habilidades",
       "States": "Estados",
@@ -3568,6 +3600,7 @@
       "States": "Estados",
       "CustomDM": "MD personalizado",
       "UntrainedReduced": "{untrained} · {skill} {level}",
+      "UnheldNamed": "{skill} · {untrained}",
       "DualWeaponsHint": "Atacar con dos armas de una mano: MD-2 a las dos tiradas de ataque, y ninguna de las dos puede apuntarse.",
       "CalledShotHint": "Vehicle Handbook 2026 p.10: solo fuego directo, con MD-2. Un Impacto Crítico que cause te deja nombrar la localización.",
       "DamageSustained": "Daño sufrido",
@@ -4064,6 +4097,10 @@
       "SourceBook": "Libro",
       "SourcePage": "Página",
       "SourcePagePlaceholder": "p.79",
+      "SkillsetRows": "Habilidades",
+      "SkillsetPaste": "Pegar una lista",
+      "SkillsetPasteHint": "Habilidades separadas por comas, cada una con su nivel; una especialidad entre paréntesis",
+      "SkillsetPasteAdd": "Añadir la lista",
       "Specs": "Especificaciones",
       "PsySkill": "Habilidad psi",
       "Speciality": "Especialidad",
@@ -4457,6 +4494,7 @@
     "Errors": {
       "DocketGMOnly": "El listado es la ventana del árbitro.",
       "NotForThisSheet": "Esta hoja no admite un {type}.",
+      "SkillsetOnActor": "Un Skill group se suelta sobre una hoja, no se guarda en ella",
       "RosterEmpty": "No hay nadie en el listado. Suelta un Viajero en la lista, o cárgala desde las fichas o el grupo.",
       "RequestNotYours": "Esa línea de la petición se le pidió a otra persona.",
       "RequestClosed": "Esa petición ya no está abierta.",
@@ -6884,6 +6922,244 @@
       "VeryDifficult": "Muy Difícil",
       "Formidable": "Formidable",
       "Impossible": "Imposible"
+    },
+    "Skills": {
+      "admin": {
+        "name": "Administración"
+      },
+      "advocate": {
+        "name": "Legislación"
+      },
+      "animals": {
+        "name": "Animales",
+        "handling": "Trato",
+        "veterinary": "Veterinaria",
+        "training": "Doma"
+      },
+      "art": {
+        "name": "Arte",
+        "performer": "Interpretación",
+        "holography": "Holografía",
+        "instrument": "Instrumento",
+        "visual-media": "Medios Visuales",
+        "write": "Escritura",
+        "exotic-media": "Exotic Media"
+      },
+      "astrogation": {
+        "name": "Astronavegación"
+      },
+      "athletics": {
+        "name": "Atletismo",
+        "dexterity": "Destreza",
+        "endurance": "Resistencia",
+        "strength": "Fuerza"
+      },
+      "broker": {
+        "name": "Bróker"
+      },
+      "carouse": {
+        "name": "Socializar"
+      },
+      "deception": {
+        "name": "Subterfugio"
+      },
+      "diplomat": {
+        "name": "Diplomacia"
+      },
+      "drive": {
+        "name": "Conducir",
+        "hovercraft": "Aerodeslizador|Aerodeslizadores",
+        "mole": "Topo|Excavadoras",
+        "track": "Oruga|Orugas",
+        "walker": "Andador|Andadores",
+        "wheel": "Ruedas"
+      },
+      "electronics": {
+        "name": "Electrónica",
+        "comms": "Comunicaciones",
+        "computers": "Computadoras",
+        "remote-ops": "Operaciones remotas",
+        "sensors": "Sensores"
+      },
+      "engineer": {
+        "name": "Ingeniería",
+        "m-drive": "Motor-M",
+        "j-drive": "Motor-S",
+        "life-support": "Soporte Vital",
+        "power": "Energía"
+      },
+      "explosives": {
+        "name": "Explosivos"
+      },
+      "flyer": {
+        "name": "Volar",
+        "airship": "Dirigible|Dirigibles",
+        "grav": "Gravitacional|Grav",
+        "ornithopter": "Ornitóptero|Ornitópteros",
+        "rotor": "Rotor|Rotores",
+        "wing": "Alas"
+      },
+      "gambler": {
+        "name": "Apostar"
+      },
+      "gun-combat": {
+        "name": "Armas de Fuego",
+        "archaic": "Arcaica",
+        "energy": "Energía",
+        "slug": "Balas"
+      },
+      "gunner": {
+        "name": "Artillería",
+        "turret": "Torreta",
+        "ortillery": "Ortillería",
+        "screen": "Pantallas",
+        "capital": "Capital"
+      },
+      "heavy-weapons": {
+        "name": "Armas Pesadas",
+        "artillery": "Artillería",
+        "portable": "Personal",
+        "vehicle": "Vehículo"
+      },
+      "investigate": {
+        "name": "Investigar"
+      },
+      "jack-of-all-trades": {
+        "name": "Polivalencia"
+      },
+      "language": {
+        "name": "Idioma",
+        "galanglic": "Ánglico",
+        "vilani": "Vilani",
+        "zdetl": "Zdetl",
+        "oynprith": "Oynprith",
+        "trokh": "Trokh",
+        "gvegh": "Gvegh"
+      },
+      "leadership": {
+        "name": "Liderazgo"
+      },
+      "mechanic": {
+        "name": "Mecánica"
+      },
+      "medic": {
+        "name": "Medicina"
+      },
+      "melee": {
+        "name": "Combate CaC",
+        "unarmed": "Desarmado",
+        "blade": "Filo",
+        "bludgeon": "Contundentes",
+        "natural": "Naturales",
+        "grapple": "Grapple",
+        "striking": "Striking",
+        "fencing": "Fencing"
+      },
+      "navigation": {
+        "name": "Orientación"
+      },
+      "persuade": {
+        "name": "Persuadir"
+      },
+      "pilot": {
+        "name": "Pilotar",
+        "small-craft": "Lanzadera",
+        "spacecraft": "Astronave",
+        "capital-ships": "Nave Capital"
+      },
+      "profession": {
+        "name": "Profesión",
+        "belter": "Min. De Asteroides",
+        "biologicals": "Prod. Biológicos",
+        "civil-engineering": "Ingeniería Civil",
+        "construction": "Construcción",
+        "hydroponics": "Hidroponía",
+        "polymers": "Polímeros",
+        "farming": "Farming",
+        "ranching": "Ranching",
+        "scrounging": "Scrounging",
+        "security": "Security",
+        "contaminant": "Contaminant",
+        "high-g": "High-G",
+        "low-g": "Low-G",
+        "underwater": "Underwater",
+        "crewmember": "Crewmember",
+        "atmosphere-surfing": "Atmosphere Surfing",
+        "golf": "Golf",
+        "motorsports": "Motorsports",
+        "racquet-sports": "Racquet Sports",
+        "team-ball-sports": "Team Ball Sports",
+        "track-and-field": "Track & Field",
+        "armourer": "Armourer",
+        "metalworking": "Metalworking"
+      },
+      "recon": {
+        "name": "Reconocimiento"
+      },
+      "science": {
+        "name": "Ciencia",
+        "archaeology": "Arqueología",
+        "astronomy": "Astronomía",
+        "biology": "Biología",
+        "chemistry": "Química",
+        "cosmology": "Cosmología",
+        "cybernetics": "Cibernética",
+        "economics": "Economía",
+        "genetics": "Genética",
+        "history": "Historia",
+        "linguistics": "Lingüística",
+        "philosophy": "Filosofía",
+        "physics": "Física",
+        "planetology": "Planetología",
+        "psionicology": "Psiónica",
+        "psychology": "Psicología",
+        "robotics": "Robótica",
+        "sophontology": "Sofontología",
+        "xenology": "Xenología",
+        "jumpspace-physics": "Jumpspace Physics"
+      },
+      "seafarer": {
+        "name": "Navegar",
+        "ocean-ships": "Barcos",
+        "personal": "Personal",
+        "sail": "Vela",
+        "submarine": "Submarino|Submarinos"
+      },
+      "stealth": {
+        "name": "Sigilo"
+      },
+      "steward": {
+        "name": "Auxiliar"
+      },
+      "streetwise": {
+        "name": "Callejear"
+      },
+      "survival": {
+        "name": "Supervivencia"
+      },
+      "tactics": {
+        "name": "Táctica",
+        "military": "Militar",
+        "naval": "Naval"
+      },
+      "vacc-suit": {
+        "name": "Trajes"
+      },
+      "telepathy": {
+        "name": "Telepatía"
+      },
+      "clairvoyance": {
+        "name": "Clarividencia"
+      },
+      "telekinesis": {
+        "name": "Telekinesis"
+      },
+      "awareness": {
+        "name": "Consciencia"
+      },
+      "teleportation": {
+        "name": "Teletransporte"
+      }
     }
   },
   "TYPES.Combatant.missileSalvo": "Salva de misiles",

@@ -20,7 +20,7 @@ const { ItemSheetV2 } = foundry.applications.sheets;
 const BLOCKS = ["roll", "hazard", "summary", "specs", "augment", "hosts", "carried", "traits", "rules", "relationship", "description",
   "detail", "notes", "software", "contents", "fitted", "trade", "terms", "actions", "effects",
   "career", "careertables", "careerevents", "species", "speciesframe",
-  "bounty", "referee", "leads", "associates", "generate"];
+  "bounty", "referee", "leads", "associates", "generate", "skillset"];
 
 const blockPath = id => `systems/mgt2/templates/items/blocks/${id}.html`;
 
@@ -28,7 +28,7 @@ const blockPath = id => `systems/mgt2/templates/items/blocks/${id}.html`;
 const SLOT = {
   roll: "masthead", hazard: "masthead",
   specs: "details", relationship: "details", career: "details", actions: "details",
-  species: "details", summary: "details", augment: "details",
+  species: "details", summary: "details", augment: "details", skillset: "details",
   // On a round the printed rules are what it does, so they sit under its plates.
   rules: "details", hosts: "details", trade: "details",
   traits: "traits",
@@ -200,6 +200,7 @@ export class TravellerItemSheet extends GuideButtonMixin(SheetModeMixin(Handleba
       contractQualify: TravellerItemSheet.#onContractQualify,
       contractRepChange: TravellerItemSheet.#onContractRepChange,
       contractGenerate: TravellerItemSheet.#onContractGenerate,
+      skillsetPaste: TravellerItemSheet.#onSkillsetPaste,
       ...EFFECT_ACTIONS
     }
   };
@@ -293,7 +294,8 @@ export class TravellerItemSheet extends GuideButtonMixin(SheetModeMixin(Handleba
     // Bounty Hunter p.18: one document rendered for two seats. `#composition` drops the two GM
     // blocks for a player and the party's `leads` copy for the referee. `notes` is not listed: the
     // referee's own prep belongs behind the fold, so the referee block draws it.
-    contract: ["bounty", "referee", "leads", "associates", "generate", "description"]
+    contract: ["bounty", "referee", "leads", "associates", "generate", "description"],
+    skillset: ["skillset", "description"]
   };
 
   /**
@@ -385,6 +387,7 @@ export class TravellerItemSheet extends GuideButtonMixin(SheetModeMixin(Handleba
     // Both slots exist only on a contract.
     if ( id === "associates" ) return this.item.system.parties.length;
     if ( id === "leads" ) return this.item.system.referee.filter(row => row.shown).length;
+    if ( (id === "details") && (this.item.type === "skillset") ) return this.item.system.rows.length;
     const listing = block => ["contents", "software", "fitted"].includes(block.id);
     if ( (id === "contents") && blocks.some(listing) && !this.#withheld
       && blocks.every(block => listing(block) || (block.id === "carried")) ) return nested.length;
@@ -409,6 +412,7 @@ export class TravellerItemSheet extends GuideButtonMixin(SheetModeMixin(Handleba
         tab.label = "MGT2.Chargen.Template.EventTable";
       }
       if ( (tab.id === "contents") && (item.type === "weapon") ) tab.label = "MGT2.Items.Fitted";
+      if ( (tab.id === "details") && (item.type === "skillset") ) tab.label = "MGT2.Items.SkillsetRows";
       // A pre-career with nothing to draw keeps its Tables tab, dimmed: edit mode is where it is filled.
       if ( (tab.id === "tables") && careerBook?.empty ) tab.cssClass = [tab.cssClass, "empty"].filterJoin(" ");
       const count = this.#tabCount(tab.id, slots[tab.id], traitRows, effects, nested);
@@ -422,6 +426,7 @@ export class TravellerItemSheet extends GuideButtonMixin(SheetModeMixin(Handleba
       system: item.system,
       enriched: await MGT2Helper.enrichFields(item, ["description", "descriptionLong", "notes"]),
       source: item.toObject().system,
+      proseDescription: ["contact", "skillset"].includes(item.type),
       systemFields: item.system.schema.fields,
       config: CONFIG.MGT2,
       settings: {
@@ -712,7 +717,7 @@ export class TravellerItemSheet extends GuideButtonMixin(SheetModeMixin(Handleba
         : game.i18n.localize(MGT2.GearModifierTargets[row.target]));
       const scoped = isAugment && skills && !row.condition;
       const lost = scoped && row.skills.every(name => issues?.skillRows?.includes(
-        `${item.id}/${MGT2Helper.skillSlug(MGT2Helper.skillParent(name) ?? name)}`));
+        `${item.id}/${MGT2Helper.skillKey(MGT2Helper.skillParent(name) ?? name)}`));
       tiles.push(tile("skill", label, row.dm, row.condition
         ? game.i18n.format("MGT2.RollPrompt.GearDM", { item: item.name, detail: row.condition })
         : (scoped ? game.i18n.format("MGT2.Actor.AugmentSkill", { augment: item.name, skill: skills }) : ""),
@@ -1852,6 +1857,9 @@ export class TravellerItemSheet extends GuideButtonMixin(SheetModeMixin(Handleba
     }
 
     splitTypedLists(system);
+    if ( this.item.type === "skillset" ) {
+      for ( const row of Object.values(system?.rows ?? {}) ) row.level = Math.max(0, MGT2Helper.getIntegerFromInput(row.level));
+    }
     for ( const row of Object.values(system?.rollModifiers ?? {}) ) {
       if ( row?.target && (row.target !== "skills") ) row.skills = [];
       if ( row?.target && (row.target !== "characteristic") ) row.characteristic = "";
@@ -1957,6 +1965,15 @@ export class TravellerItemSheet extends GuideButtonMixin(SheetModeMixin(Handleba
   static async #onStepsDefault() {
     await this.submit();
     return this.item.update({ "system.frame.steps": [] });
+  }
+
+  /** The paste field's list added to a group's rows, a level 0 where none is typed. */
+  static async #onSkillsetPaste(event, target) {
+    const field = target.closest(".paste")?.querySelector("[data-skillset-paste]");
+    const pasted = MGT2Helper.skillEntries(field?.value, 0).map(({ name, level }) => ({ name, level }));
+    if ( !pasted.length ) return;
+    await this.submit();
+    return this.item.update({ "system.rows": [...this.item.toObject().system.rows, ...pasted] });
   }
 
   /** @this {TravellerItemSheet} */

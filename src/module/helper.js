@@ -1,5 +1,6 @@
 import { MGT2 } from "./config.js";
 import { hazardTraits, traitLabel, traitNumber, WEAPON_ROLL } from "./traits.js";
+import { canonicalSkillWords, resolveSkill, skillWords } from "./skill-identity.js";
 
 // What the block says about a row.
 const TRAIT_STATUS = {
@@ -12,10 +13,6 @@ const TRAIT_STATUS = {
 const YIELD_FLOORS = Object.freeze({ "very-high-yield": 3, "high-yield": 2 });
 const INTENSE_FOCUS_AP = 2;
 
-// A skill name as `matchesSkill` reads it: any run of spaces, hyphens or underscores is one space, and
-// a name pasted from a rulebook can carry a soft hyphen, a non-breaking hyphen or a dash.
-const skillWords = name => String(name ?? "").toLowerCase().replaceAll("\u00ad", "")
-    .replace(/[\s_\u2010-\u2015\u2212-]+/g, " ").trim();
 
 export class MGT2Helper {
 
@@ -234,7 +231,7 @@ export class MGT2Helper {
 
     /** Whether a rolled skill is the Medic skill Core p.82 drives first aid off. */
     static isFirstAidSkill(name) {
-        return MGT2Helper.#namedAs(name, MGT2.FirstAidSkills);
+        return MGT2.FirstAidSkills.some(skill => MGT2Helper.matchesSkill(name, skill));
     }
 
     /**
@@ -380,20 +377,44 @@ export class MGT2Helper {
         return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key);
     }
 
+    /** The slug of a skill's identity, whatever language names it: `gun-combat-slug` for any name of Gun Combat (slug). */
+    static skillKey(name) {
+        const id = resolveSkill(name);
+        if (!id) return this.skillSlug(name);
+        const tail = id.speciality ?? (id.typed ? this.skillSlug(id.typed) : "");
+        return tail ? `${id.skill}-${tail}` : id.skill;
+    }
+
+    /** A skill name as this client reads it: each part in the client's language (its first spelling), kept as stored where it already is. */
+    static skillLabel(name) {
+        const text = String(name ?? "");
+        const id = resolveSkill(text);
+        if (!id) return text;
+        const split = id.speciality || id.typed ? /^(.+?)\s*\(([^)]+)\)$/.exec(text.trim()) : null;
+        const part = (stored, key) => {
+            const label = game.i18n.localize(key).split("|")[0].trim();
+            return (skillWords(stored) === skillWords(label)) ? stored.trim() : label;
+        };
+        const skill = part(split?.[1] ?? text, `MGT2.Skills.${id.skill}.name`);
+        const speciality = id.speciality ? part(split[2], `MGT2.Skills.${id.skill}.${id.speciality}`) : id.typed;
+        return speciality ? `${skill} (${speciality})` : skill;
+    }
+
     static isSkillOrSpecialityOf(name, slug) {
-        return !!slug && [name, this.skillParent(name)].some(one => !!one && (this.skillSlug(one) === slug));
+        return !!slug && [name, this.skillParent(name)].some(one => !!one && (this.skillKey(one) === slug));
     }
 
     /**
-     * Whether a skill Item answers a requirement written as a bare skill name. Neither case nor how the
-     * words are separated decides: `Jack of all Trades` and `JackOfAllTrades` are Jack-of-All-Trades.
+     * Whether a skill Item answers a requirement written as a bare skill name, in any language the vocabulary
+     * knows. Neither case nor how the words are separated decides: `JackOfAllTrades` is Jack-of-All-Trades.
+     * A longer name answers unless a word follows: `Pilot (small craft)` and `Expert 2` do, `Awareness Shield` does not.
      */
     static matchesSkill(name, required) {
-        const skill = skillWords(name);
-        const wanted = skillWords(required);
+        const skill = canonicalSkillWords(name);
+        const wanted = canonicalSkillWords(required);
         if (!skill || !wanted) return false;
         return (skill === wanted) || (skill.replaceAll(" ", "") === wanted.replaceAll(" ", ""))
-            || (skill.startsWith(wanted) && /[^a-z0-9]/.test(skill.charAt(wanted.length)));
+            || (skill.startsWith(wanted) && /^(\s*[^\s\p{L}\p{N}]|\s+\p{N})/u.test(skill.slice(wanted.length)));
     }
 
     /** `matchesSkill` for a skill Item: a `Pilot` whose field says `spacecraft` is `Pilot (spacecraft)` too. */
@@ -410,6 +431,19 @@ export class MGT2Helper {
         return (split && (split[2].trim().toLowerCase() !== "any")) ? split[1].trim() : null;
     }
 
+    /** One typed skill read as a grant, `Gun Combat 1`; with no trailing number it takes `level`. */
+    static skillEntry(text, level = 1) {
+        const label = String(text ?? "").trim();
+        const match = label.match(/^(.*?)\s+(\d+)$/);
+        return match ? { label, name: match[1].trim(), level: Number(match[2]) } : { label, name: label, level };
+    }
+
+    /** A typed list split on commas and line breaks, each entry read by `skillEntry`. */
+    static skillEntries(text, level = 1) {
+        return String(text ?? "").split(/[,\n]/).map(entry => entry.trim()).filter(entry => entry)
+            .map(entry => this.skillEntry(entry, level));
+    }
+
     /** The best level among skill Items answering a requirement, or **null for not proficient**. */
     static skillLevel(items, required) {
         let best = null;
@@ -422,7 +456,7 @@ export class MGT2Helper {
 
     /** The roll prompt's key for a skill held only in specialities, at level 0. */
     static otherSpecialityKey(parent) {
-        return `P0:${skillWords(parent)}`;
+        return `P0:${canonicalSkillWords(parent)}`;
     }
 
     static isOtherSpecialityKey(value) {
@@ -446,7 +480,7 @@ export class MGT2Helper {
             if (bare) parents.delete(this.otherSpecialityKey(item.name));
         }
         return [...parents].map(([key, parent]) => ({ _id: key, term: parent, dm: 0,
-            name: game.i18n.format("MGT2.Items.OtherSpeciality", { skill: parent }) }));
+            name: game.i18n.format("MGT2.Items.OtherSpeciality", { skill: this.skillLabel(parent) }) }));
     }
 
     /**

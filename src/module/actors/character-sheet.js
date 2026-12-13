@@ -4,6 +4,8 @@ import { Checks, renderRollCard } from "../checks.js";
 import { BenefitPicker } from "../benefit-picker.js";
 import { CompendiumExplorer } from "../compendium-explorer.js";
 import { Chargen } from "../chargen.js";
+import { Package } from "../chargen-close.js";
+import { Grants } from "../chargen-grants.js";
 import { CreationCharacteristics } from "../chargen-characteristics.js";
 import { ChargenScreen } from "../chargen-screen.js";
 import { ChargenTerm } from "../chargen-term.js";
@@ -19,6 +21,7 @@ import { RollPromptHelper } from "../roll-prompt.js";
 import { GuideButtonMixin } from "../guide.js";
 import { Rules } from "../rules.js";
 import { SheetModeMixin } from "../sheet-mode.js";
+import { FOLLOW_COMBAT_SETTING, SkillNames } from "../skill-views.js";
 import { appendTraitText, bindTraitInput, formatTrait, hazardTraits, notifyReplaced, prepareTraitBlock,
   refreshTraitNumbers, traitConditional, traitGloss } from "../traits.js";
 import { CharacterPrompts } from "./character-prompts.js";
@@ -30,6 +33,10 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 const { DragDrop } = foundry.applications.ux;
 
 const PARTS_PATH = "systems/mgt2/templates/actors";
+
+const SKILL_PARTIALS = ["skill-level", "skill-unskilled", "skill-views", "skill-unheld"].map(name => `${PARTS_PATH}/parts/${name}.html`);
+
+const sameSkill = (a, b) => MGT2Helper.skillKey(a) === MGT2Helper.skillKey(b);
 
 // The header pill's colour for an NPC's attitude; an unlisted one stays neutral.
 const ATTITUDE_TONES = Object.freeze({ Hostile: "bad", Unfriendly: "warn", Friendly: "good", Helpful: "good" });
@@ -53,6 +60,12 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
 
   /** Whether a weapon dropped on a weapon's row is fitted as its secondary; a vehicle's mounts hold several instead. */
   static SECONDARIES = true;
+
+  /** Whether a skill group dropped here grants its skills. */
+  static TAKES_SKILLSET = true;
+
+  /** The part holding the Skills block, redrawn alone when its view changes. */
+  static SKILLS_PART = "skills";
 
   /** @inheritDoc */
   static DEFAULT_OPTIONS = {
@@ -104,6 +117,9 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
       benefitRedeem: TravellerActorSheet.#onBenefitRedeem,
       benefitDelete: TravellerActorSheet.#onBenefitDelete,
       creditTransfer: TravellerActorSheet.#onCreditTransfer,
+      skillView: TravellerActorSheet.#onSkillView,
+      combatMark: TravellerActorSheet.#onCombatMark,
+      skillAdd: TravellerActorSheet.#onSkillAdd,
       ...EFFECT_ACTIONS
     }
   };
@@ -128,7 +144,7 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
     skills: {
       template: `${PARTS_PATH}/tabs/skills.html`,
       templates: [`${PARTS_PATH}/parts/row-controls.html`, `${PARTS_PATH}/parts/species.html`,
-        "systems/mgt2/templates/items/blocks/traits.html"],
+        "systems/mgt2/templates/items/blocks/traits.html", ...SKILL_PARTIALS],
       scrollable: [""]
     },
     inventory: {
@@ -191,6 +207,7 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
     ["system.states", ["header", "health"]],
     ["system.stun", ["header"]],
     ["system.training", ["skills"]],
+    ["system.combatSkills", ["skills"]],
     ["system.notes", ["biography"]],
     ["name", ["header"]],
     ["img", ["header"]]
@@ -325,6 +342,8 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
     if ( item.type === "talent" ) {
       view.rollName = item.getRollDisplay(false);
       view.pips = Array.fromRange(4).map(index => index < (item.system.level ?? 0));
+      // The edit-mode input writes the base, so an Active Effect's raise is never stored back.
+      view.storedLevel = item._source.system.level;
     }
     return view;
   }
@@ -709,6 +728,7 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
         names: issues[key].map(id => actor.items.get(id)?.name).filter(Boolean).join(" · ") }));
 
     const byName = MGT2Helper.compareByName;
+    const byLabel = (a, b) => a.rollName.toLowerCase().localeCompare(b.rollName.toLowerCase(), game.i18n.lang);
     Object.assign(model, {
       softwares: softwares.sort(byName),
       augments: augments.sort(byName),
@@ -722,7 +742,7 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
       equipments: equipments.sort(byName),
       items: items.sort(byName),
       actorContainers: shownContainers.sort(byName),
-      skills: skills.sort(byName),
+      skills: skills.sort(byLabel),
       psionics: psionics.sort(byName),
       weapons: weapons.sort(byName),
       containerItems: containerItems.sort((a, b) =>
@@ -733,6 +753,9 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
     model.traits = prepareTraitBlock(actor.system.ownTraits, "traits",
       actor.system.traitFamily, "MGT2.Items.Traits", true);
     model.species = this.#prepareSpecies();
+    const untrained = RollPromptHelper.untrained(actor);
+    model.untrained = { ...untrained, display: MGT2Helper.signed(untrained.dm, "+0") };
+    Object.assign(model, this.#prepareSkillViews(model.skills));
     // Empty for every human, which is what keeps the sex control off the sheet — not a setting.
     // Paired here because `selectOptions` reads a BARE string array positionally and would write
     // the index: an unpaired `["Female", "Male"]` stores `0` and no law would ever match again.
@@ -797,6 +820,127 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
     };
   }
 
+  /** The Skills block's view on this window, `held`, `all` or `combat`; null until first drawn. */
+  #skillView = null;
+
+  /** Whether the actor was in the fight when the view was last settled. */
+  #fighting = null;
+
+  /** In the active combat, on a client that follows it; `actor.inCombat` reads the tracker's viewed one instead. */
+  get #inFight() {
+    return game.settings.get("mgt2", FOLLOW_COMBAT_SETTING)
+      && Boolean(game.combats?.active?.getCombatantsByActor(this.actor).length);
+  }
+
+  /** A fight that starts or ends moves the view when something is marked; a pick by hand holds until then. */
+  #settleSkillView(marked) {
+    const fighting = this.#inFight;
+    if ( this.#skillView === null ) this.#skillView = (fighting && marked) ? "combat" : "held";
+    else if ( (fighting !== this.#fighting) && marked ) this.#skillView = fighting ? "combat" : "held";
+    this.#fighting = fighting;
+    return this.#skillView;
+  }
+
+  /** The combat hooks' call: redraw the Skills block once this actor's fight has started or ended. */
+  followFight() {
+    if ( this.rendered && ("combatSkills" in this.actor.system) && (this.#inFight !== this.#fighting) ) {
+      this.render({ parts: [this.constructor.SKILLS_PART] });
+    }
+  }
+
+  /** The world's skill names changed: a block listing them is redrawn. */
+  skillNamesChanged() {
+    if ( this.rendered && (this.#skillView === "all") ) this.render({ parts: [this.constructor.SKILLS_PART] });
+  }
+
+  /** The Skills block's rows under its view, the skills the actor lacks in it greyed, and each row's combat mark. */
+  #prepareSkillViews(skills) {
+    const actor = this.actor;
+    if ( !("combatSkills" in actor.system) ) return { skillRows: skills };
+    const marks = actor.system.combatSkills;
+    const { byRow, unheld } = TravellerActorSheet.#combatRows(skills, marks);
+    const view = this.#settleSkillView(marks.length > 0);
+    const marking = this.isEditMode && this.canEditContent;
+    const tip = (key, skill) => game.i18n.format(key, { skill });
+    const mark = (on, name) => (marking
+      ? { on, tip: tip(on ? "MGT2.Actor.CombatSkillUnmark" : "MGT2.Actor.CombatSkillMark", name) } : null);
+    // A lit row's toggle names the marks it removes: a bare `Pilot`, or the `Pilot (spacecraft)` folio 58 draws here.
+    for ( const row of skills ) {
+      const drawn = byRow.get(row._id);
+      row.mark = mark(Boolean(drawn), drawn ? drawn.map(one => MGT2Helper.skillLabel(one)).join(", ") : row.rollName);
+    }
+    // Held by the list's own key too: a name the vocabulary lacks, `Électro` beside a held `Electro`, is one skill.
+    const heldKeys = new Set(skills.map(row => MGT2Helper.skillKey(MGT2Helper.skillParent(row.name) ?? row.name)));
+    const lacking = { all: () => SkillNames.names.filter(name => !heldKeys.has(MGT2Helper.skillKey(name))
+        && (MGT2Helper.skillLevel(actor.items, name) === null)),
+      combat: () => unheld }[view]?.() ?? [];
+    return {
+      skillRows: (view === "combat") ? skills.filter(row => byRow.has(row._id)) : skills,
+      unheldSkills: lacking.map(name => ({ name, label: MGT2Helper.skillLabel(name),
+        roll: !MGT2.Untrained.skills.some(reducer => MGT2Helper.matchesSkill(name, reducer)),
+        rollTip: tip("MGT2.Actor.UnheldRoll", MGT2Helper.skillLabel(name)),
+        addTip: tip("MGT2.Actor.UnheldAdd", MGT2Helper.skillLabel(name)),
+        mark: mark(marks.some(one => sameSkill(one, name)), MGT2Helper.skillLabel(name)) })),
+      skillViews: ["held", "all", "combat"].map(key => ({ key, label: `MGT2.Actor.SkillView.${key}`, on: key === view }))
+    };
+  }
+
+  /** The held rows each mark draws in the combat view, and the marks held in no form; Core folio 58 for a speciality. */
+  static #combatRows(rows, marks) {
+    const byRow = new Map();
+    const unheld = [];
+    for ( const mark of marks ) {
+      const parent = MGT2Helper.skillParent(mark);
+      let hit = rows.filter(row => MGT2Helper.matchesSkillItem(row, mark));
+      if ( !hit.length && parent ) hit = rows.filter(row => MGT2Helper.matchesSkillItem(row, parent));
+      for ( const row of hit ) byRow.set(row._id, [...(byRow.get(row._id) ?? []), mark]);
+      if ( !hit.length && !unheld.some(name => sameSkill(name, mark)) ) unheld.push(mark);
+    }
+    const byLabel = (a, b) => MGT2Helper.skillLabel(a).localeCompare(MGT2Helper.skillLabel(b), game.i18n.lang);
+    return { byRow, unheld: unheld.sort(byLabel) };
+  }
+
+  /** @inheritDoc */
+  _onClose(options) {
+    super._onClose(options);
+    this.#skillView = null;
+    this.#fighting = null;
+  }
+
+  /** @this {TravellerActorSheet} */
+  static #onSkillView(event, target) {
+    this.#skillView = target.dataset.view;
+    this.#fighting = this.#inFight;
+    return this.render({ parts: [this.constructor.SKILLS_PART] });
+  }
+
+  /** A row's mark, held or greyed: marking stores its name typed whole; unmarking drops every mark that draws it. */
+  static async #onCombatMark(event, target) {
+    if ( !this.isEditable ) return;
+    const marks = this.actor.system.combatSkills;
+    const name = target.closest("[data-skill-name]")?.dataset.skillName ?? "";
+    const id = target.closest("[data-item-id]")?.dataset.itemId;
+    const rows = this.actor.items.filter(item => (item.type === "talent") && (item.system.subType === "skill"))
+      .map(item => this.#itemView(item));
+    const drawn = id ? (TravellerActorSheet.#combatRows(rows, marks).byRow.get(id) ?? [])
+      : marks.filter(one => sameSkill(one, name));
+    if ( !name && !drawn.length ) return;
+    const next = drawn.length ? marks.filter(one => !drawn.includes(one)) : [...marks, name];
+    return this.actor.update({ "system.combatSkills": next });
+  }
+
+  /** A greyed row's `+`: the world's or a compendium's Item of that name copied at level 0, else a bare skill. */
+  static async #onSkillAdd(event, target) {
+    if ( !this.isEditable ) return;
+    const name = target.closest("[data-skill-name]")?.dataset.skillName;
+    if ( !name ) return;
+    const source = await SkillNames.source(name);
+    const data = source ? MGT2Helper.stripIds(source) : { name, type: "talent", system: { subType: "skill" } };
+    if ( source?.pack ) foundry.utils.setProperty(data, "_stats.compendiumSource", source.uuid);
+    foundry.utils.setProperty(data, "system.level", 0);
+    return this.actor.createEmbeddedDocuments("Item", [data]);
+  }
+
   /** Folds the reader opened by hand; one with no entry keeps what the template asked for.
    * @type {Map<string, boolean>} */
   #folds = new Map();
@@ -810,6 +954,58 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
       if ( this.#folds.has(key) ) fold.open = this.#folds.get(key);
       fold.addEventListener("toggle", () => this.#folds.set(key, fold.open));
     }
+  }
+
+  /** @inheritDoc */
+  _onChangeForm(formConfig, event) {
+    if ( !event.target.matches?.("input[data-item-level]") ) return super._onChangeForm(formConfig, event);
+    return this.#setSkillLevel(event.target);
+  }
+
+  /** @inheritDoc */
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    this.element.addEventListener("keydown", event => this.#tabLevel(event));
+  }
+
+  /** Tab walks the level inputs row to row, past the roll buttons between them. */
+  #tabLevel(event) {
+    if ( (event.key !== "Tab") || !event.target.matches?.("input[data-item-level]") ) return;
+    const fields = Array.from(this.element.querySelectorAll("input[data-item-level]")).filter(f => f.offsetParent);
+    const next = fields[fields.indexOf(event.target) + (event.shiftKey ? -1 : 1)];
+    if ( !next ) return;
+    event.preventDefault();
+    next.focus();
+    next.select();
+  }
+
+  /** A level typed in a skill row is written to the Item, never to the Actor's form. */
+  async #setSkillLevel(field) {
+    const item = this.actor.items.get(TravellerActorSheet.#itemId(field));
+    if ( !item || !this.isEditable ) return;
+    const stored = item._source.system.level;
+    const typed = Number(field.value);
+    const level = ((field.value.trim() === "") || !Number.isFinite(typed)) ? stored : Math.max(0, Math.trunc(typed));
+    field.value = String(level);
+    if ( level !== stored ) await item.update({ "system.level": level });
+  }
+
+  /** @inheritDoc */
+  _preSyncPartState(partId, newElement, priorElement, state) {
+    super._preSyncPartState(partId, newElement, priorElement, state);
+    const typing = priorElement.querySelector("input[data-item-level]:focus");
+    if ( typing ) state.levelTyped = (typing.value === typing.defaultValue) ? null : typing.value;
+  }
+
+  /** @inheritDoc */
+  _syncPartState(partId, newElement, priorElement, state) {
+    super._syncPartState(partId, newElement, priorElement, state);
+    if ( !("levelTyped" in state) || !state.focus ) return;
+    // A level tabbed into while the previous one was saving: keep what was typed, or select it to be typed over.
+    const field = newElement.querySelector(`input[data-item-level]${state.focus}`);
+    if ( !field ) return;
+    if ( state.levelTyped === null ) field.select();
+    else field.value = state.levelTyped;
   }
 
   /**
@@ -1595,6 +1791,7 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
       roll: target.dataset.roll,
       characteristic: target.dataset.rollCharacteristic,
       skill: target.dataset.rollSkill,
+      skillName: target.dataset.skillName ?? "",
       itemId: target.dataset.itemId
     }, this.token);
   }
@@ -1604,7 +1801,8 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
    * characteristic key, a skill Item id and any other Item id.
    * @param {string} [what.roll]            `initiative` | `characteristic` | `skill` | `psionic`
    * @param {string} [what.characteristic]  A characteristic key, for `roll: "characteristic"`
-   * @param {string} [what.skill]           A `talent` Item id, for `roll: "skill"`
+   * @param {string} [what.skill]           A `talent` Item id, or `NP` unskilled, for `roll: "skill"`
+   * @param {string} [what.skillName]       The skill an `NP` roll is a check of, which the actor lacks
    * @param {string} [what.itemId]          Whatever else is being rolled, or `item` the Item itself
    * @param {Actor|null} [what.platform]    The vehicle a weapon is fired from, `from` naming the mount
    * @param {string|null} [what.difficulty] A `MGT2.Difficulty` key the caller's rule states
@@ -1612,7 +1810,7 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
    * @param {TokenDocument|null} [token]    The token this was rolled from, the platform's where there is one
    * @returns {Promise<ChatMessage|undefined>}
    */
-  static async roll(actor, { roll = "", characteristic = "", skill = "", itemId = "", item = null,
+  static async roll(actor, { roll = "", characteristic = "", skill = "", skillName = "", itemId = "", item = null,
     platform = null, from = "", difficulty = null, modifiers = [] } = {}, token = null) {
     // Core folio 139: a vehicle-mounted weapon fires on the person's skill, from where the vehicle stands.
     const mounted = Boolean(platform) && (item?.parent === platform);
@@ -1669,10 +1867,17 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
 
       if (roll === "skill") {
         rollOptions.skill = skill;
-        itemObj = actor.getEmbeddedDocument("Item", rollOptions.skill);
-        if (MGT2Helper.psiBarred(actor, itemObj)) return ui.notifications.warn(game.i18n.localize("MGT2.Loss.PsiLost"));
         rollOptions.rollTypeName = game.i18n.localize("MGT2.RollPrompt.SkillRoll");
-        rollOptions.rollObjectName = itemObj.name;
+        if (skill === "NP") {
+          rollOptions.skillName = skillName;
+          rollOptions.rollObjectName = TravellerActorSheet.#unheldName(skillName);
+        }
+        else {
+          itemObj = actor.items.get(skill) ?? null;
+          if (!itemObj) return;
+          if (MGT2Helper.psiBarred(actor, itemObj)) return ui.notifications.warn(game.i18n.localize("MGT2.Loss.PsiLost"));
+          rollOptions.rollObjectName = MGT2Helper.skillLabel(itemObj.name);
+        }
       } else {
         if (roll === "psionic") {
           rollOptions.rollTypeName = game.i18n.localize("MGT2.RollPrompt.PsionicRoll");
@@ -1871,6 +2076,11 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
 
     const userRollData = await RollPromptHelper.roll(rollOptions);
     if ( !userRollData ) return; // dialog dismissed
+    // The named skill stays on the card while the answer stays on `NP`; another row is that row's card.
+    if (rollOptions.skillName && (userRollData.skill !== "NP")) {
+      rollOptions.rollObjectName = rollOptions.skills.find(entry => entry._id === userRollData.skill)?.name
+        ?? rollOptions.rollObjectName;
+    }
 
     // Core p.74's attack modifiers and the weapon traits are this path's own terms; everything else
     // the prompt came back with is assembled the same way for any caller.
@@ -1965,7 +2175,10 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
       // "successfully applied" — a failed check restores nothing and spends nothing.
       const rolledSkill = (userRollData.skill && (userRollData.skill !== "NP"))
         ? actor.getEmbeddedDocument("Item", userRollData.skill) : null;
-      const rolledName = rolledSkill?.name ?? RollPromptHelper.expertRows(actor).find(row => row._id === userRollData.skill)?.term;
+      // Core p.59: a check taken without the skill is still that skill's check, at DM-3, so an
+      // unskilled answer reads by the skill it names.
+      const rolledName = rolledSkill?.name ?? RollPromptHelper.expertRows(actor).find(row => row._id === userRollData.skill)?.term
+        ?? ((userRollData.skill === "NP") ? (RollPromptHelper.namedSkill(rollOptions) || null) : null);
       const firstAidPoints = (MGT2Helper.isFirstAidSkill(rolledName) && (effect >= 0)) ? Math.max(1, effect) : 0;
 
       const mishapLine = carriesEffect
@@ -1974,7 +2187,7 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
       // Core folio 78: to grapple IS to make an opposed Melee check, so nothing on the prompt
       // declares one — the skill rolled and the Opposed row together are the declaration.
       const grapple = (opposed && (opposed.outcome !== "tie")
-        && MGT2.Grapple.skills.some(name => MGT2Helper.matchesSkill(rolledSkill?.name, name)))
+        && MGT2.Grapple.skills.some(name => MGT2Helper.matchesSkill(rolledName, name)))
         ? TravellerActorSheet.#grappleWinner(actor, opposed, effect) : null;
 
       // Core folio 229: the power is paid for now, out of the reserve, and the card states what it
@@ -2053,6 +2266,13 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
       });
     }
     return posted;
+  }
+
+  /** `Stealth · Not proficient`, or the bare label when no skill is named. */
+  static #unheldName(skillName) {
+    const untrained = game.i18n.localize("MGT2.Items.NotProficient");
+    return skillName ? game.i18n.format("MGT2.RollPrompt.UnheldNamed", { skill: MGT2Helper.skillLabel(skillName), untrained })
+      : untrained;
   }
 
   /** A vehicle's standing rows on a shot fired from it: dogfight, evasive, and its own DM under its name. */
@@ -2302,6 +2522,17 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
     return this.setViewState(view);
   }
 
+  /** A skill group grants its rows and leaves no copy on the actor. */
+  async _grantSkillset({ name, system, rows = system?.rows ?? [] }) {
+    const { granted, held, cut } = await Grants.grantGroup(this.actor, { name, rows });
+    const lines = [MGT2Helper.plural("MGT2.Actor.SkillsetGranted", granted, { group: name })];
+    if (held) lines.push(MGT2Helper.plural("MGT2.Actor.SkillsetHeld", held));
+    // In creation a row can be stopped at level 4 or by the cap: said, so the toast never reads as a full grant.
+    if (cut) lines.push(MGT2Helper.plural("MGT2.Actor.SkillsetCut", cut));
+    ui.notifications[cut ? "warn" : "info"](lines.join(" · "));
+    return true;
+  }
+
   /** @inheritDoc */
   async _onDrop(event) {
     const dropData = MGT2Helper.getDataFromDropEvent(event);
@@ -2312,6 +2543,13 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
     const sourceItemData = await MGT2Helper.getItemDataFromDropData(dropData);
     // By owner, not by id: two Travellers imported from one entry hold items with the same ids.
     const own = sourceItemData.parent === this.actor;
+
+    if (sourceItemData.type === "skillset") {
+      if (this.constructor.TAKES_SKILLSET) return this._grantSkillset(sourceItemData);
+      ui.notifications.warn(game.i18n.format("MGT2.Errors.NotForThisSheet",
+        { type: game.i18n.localize(CONFIG.Item.typeLabels.skillset) }));
+      return false;
+    }
 
     // Simple drop — a species included: `SpeciesData`'s own hooks own the link.
     if (this.constructor.DROP_ITEM_SIMPLE.has(sourceItemData.type)) {
@@ -2325,7 +2563,12 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
     }
 
     // What is left is the inventory, which places into containers and loads into machines.
-    if (!this.constructor.DROP_ITEM_TYPES.has(sourceItemData.type)) return false;
+    // A type this sheet has no place for says so, as the ship's does, rather than vanishing.
+    if (!this.constructor.DROP_ITEM_TYPES.has(sourceItemData.type)) {
+      ui.notifications.warn(game.i18n.format("MGT2.Errors.NotForThisSheet",
+        { type: game.i18n.localize(CONFIG.Item.typeLabels[sourceItemData.type] ?? sourceItemData.type) }));
+      return false;
+    }
 
     // Every inventory row carries the id, whether it is a drag source or a drop target.
     const target = event.target.closest("[data-item-id]");
@@ -2422,13 +2665,17 @@ export class NpcActorSheet extends TravellerActorSheet {
   static GUIDE_TOPIC = "npc";
 
   /** @inheritDoc */
+  static SKILLS_PART = "panel";
+
+  /** @inheritDoc */
   static DEFAULT_OPTIONS = {
     classes: ["npc"],
     position: { width: 840, height: 720 },
     actions: {
       reactionRoll: NpcActorSheet.#onReactionRoll,
       applySize: NpcActorSheet.#onApplySize,
-      addArmour: NpcActorSheet.#onAddArmour
+      addArmour: NpcActorSheet.#onAddArmour,
+      skillsetFill: NpcActorSheet.#onSkillsetFill
     }
   };
 
@@ -2443,7 +2690,7 @@ export class NpcActorSheet extends TravellerActorSheet {
       template: `${PARTS_PATH}/npc/panel.html`,
       templates: [`${PARTS_PATH}/parts/row-controls.html`, `${PARTS_PATH}/parts/armour-rows.html`,
         `${PARTS_PATH}/parts/species.html`, `${PARTS_PATH}/parts/attack-card.html`,
-        "systems/mgt2/templates/items/blocks/traits.html"],
+        "systems/mgt2/templates/items/blocks/traits.html", ...SKILL_PARTIALS],
       scrollable: [""]
     }
   };
@@ -2658,6 +2905,24 @@ export class NpcActorSheet extends TravellerActorSheet {
       `.codes [data-trait-index="${index}"] input[name$=".params.0.value"]`);
     input?.focus();
     input?.select();
+  }
+
+  /** The drop's grant, picked from a list instead of dragged from the sidebar. */
+  static async #onSkillsetFill() {
+    if ( !this.isEditable ) return;
+    await this.submit();
+    const groups = await Package.groups();
+    if ( !groups.length ) return ui.notifications.warn(game.i18n.localize("MGT2.Actor.SkillsetNone"));
+    const label = game.i18n.localize("MGT2.Actor.SkillsetFill");
+    const picked = await foundry.applications.api.DialogV2.prompt({
+      classes: ["mgt2"],
+      window: { title: label },
+      content: `<select name="group" aria-label="${foundry.utils.escapeHTML(label)}">${groups.map((group, index) =>
+        `<option value="${index}">${foundry.utils.escapeHTML(group.name)}</option>`).join("")}</select>`,
+      ok: { callback: (event, button) => button.form.elements.group.value },
+      rejectClose: false
+    });
+    if ( groups[picked] ) return this._grantSkillset(groups[picked]);
   }
 
   /** Core p.90: 2D against the pattern's own thresholds. */

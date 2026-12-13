@@ -8,6 +8,9 @@ import { Rules } from "./rules.js";
 /** The provenance a mustering-out Benefit roll writes, and the one folio 47's conversion reads. */
 export const MUSTER_TABLE = "muster";
 
+/** The provenance a skill group's grant writes. */
+const GROUP_TABLE = "group";
+
 /** What creation writes to a Traveller that is not a `career` record: skills, relationships, characteristics. */
 export const Grants = {
 
@@ -74,10 +77,11 @@ export const Grants = {
      * @param {string} [grant.mode]          A `MGT2.GrantModes` key
      * @param {number|null} [grant.floor]    The per-row floor of `SOC 10 or SOC +1, whichever is higher`
      * @param {object} [grant.provenance]    `{term, career, table, note}`
+     * @param {boolean} [grant.limits]       False lifts creation's level 4 and its `3 × (INT + EDU)` cap
      * @returns {Promise<{item: Item, from: number, to: number, lost: number, degraded: boolean}|null>}
      */
     async grantSkill(actor, { name, speciality = "", level = 1, mode = "raise", floor = null,
-        provenance = {} } = {}) {
+        provenance = {}, limits = true } = {}) {
         const typed = String(name ?? "").trim();
         if ( !actor || !typed ) return null;
         const held = heldSkill(this.skills(actor), typed, speciality);
@@ -88,12 +92,12 @@ export const Grants = {
         let to = { raise: from + level, add: from + level, atLeast: Math.max(from, level),
             floor: Math.max(from + 1, floor ?? level), set: level }[mode] ?? (from + level);
 
-        const ceiling = MGT2.CreationLimits.skillLevel;
+        const ceiling = limits ? MGT2.CreationLimits.skillLevel : Infinity;
         const lost = Math.max(0, to - ceiling);
         to = Math.min(to, ceiling);
 
         // The cap counts what is HELD, so a grant is measured against the room left.
-        const capacity = this.capacity(actor);
+        const capacity = limits ? this.capacity(actor) : { enforced: false };
         const degraded = capacity.enforced && (to > from) && ((to - from) > Math.max(0, capacity.room));
         if ( degraded ) to = existing ? from : 0;
 
@@ -108,6 +112,25 @@ export const Grants = {
             system: { subType: "skill", level: to, skill: { speciality }, provenance }
         }]);
         return { item: created, from, to, lost, degraded };
+    },
+
+    /**
+     * A skill group's rows, one after the other so a skill named twice is created once: `{granted, held, cut}`.
+     * `cut` counts the rows creation's level 4 or its cap stopped short, whichever count they also fall in.
+     */
+    async grantGroup(actor, { name = "", rows = [] } = {}) {
+        const counts = { granted: 0, held: 0, cut: 0 };
+        const limits = Chargen.isInCreation(actor);
+        for ( const row of rows ) {
+            if ( !String(row.name ?? "").trim() ) continue;
+            const before = new Set(actor.items.keys());
+            const result = await this.grantSkill(actor, { name: row.name, level: row.level ?? 0, mode: "atLeast",
+                provenance: { table: GROUP_TABLE, note: name }, limits });
+            const held = !result || ((result.to === result.from) && before.has(result.item.id));
+            counts[held ? "held" : "granted"]++;
+            if ( result && ((result.lost > 0) || result.degraded) ) counts.cut++;
+        }
+        return counts;
     },
 
     /** Core p.18: a skill printed with a level is gained only above the level held; folio 58 holds every speciality at 0. */
@@ -379,9 +402,14 @@ function heldSkill(skills, name, speciality = "") {
     const split = !speciality && typed.match(/^(.+?)\s*\(([^)]+)\)$/);
     const [wanted, held] = (split && (split[2].trim().toLowerCase() !== "any")) ? [split[1], split[2].trim()]
         : [typed, speciality];
-    const key = String(held ?? "").toLowerCase();
-    const existing = skills.find(skill => MGT2Helper.matchesSkill(skill.name, wanted)
-        && (MGT2Helper.skillSpeciality(skill).toLowerCase() === key)) ?? null;
+    // `Pilot (any)` is the bare skill on either side, as `skillParent` and `skillSpeciality` read it.
+    const bare = text => String(text ?? "").replace(/\s*\(\s*any\s*\)\s*$/i, "");
+    const key = MGT2Helper.skillKey(held ? `${wanted} (${held})` : bare(wanted));
+    const keyOf = skill => {
+        const own = MGT2Helper.skillSpeciality(skill);
+        return MGT2Helper.skillKey(own ? `${MGT2Helper.skillParent(skill.name) ?? skill.name} (${own})` : bare(skill.name));
+    };
+    const existing = skills.find(skill => keyOf(skill) === key) ?? null;
     return { wanted, speciality: held, existing };
 }
 

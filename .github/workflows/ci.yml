@@ -29,6 +29,10 @@ jobs:
       # draw nothing. It is what keeps the gate honest while the roster still has no authored pack.
       - run: npm run lint:packs:selftest
 
+      # The skill vocabulary: the generated table matches lang/, and no name answers to two skills.
+      - run: npm run skills:check
+      - run: npm run skills:selftest
+
       - name: Build stylesheet
         run: npm run styles
 

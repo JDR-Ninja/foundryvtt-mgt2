@@ -1805,3 +1805,27 @@ ul.softwares
 			background: var(--mute)
 	&.zero
 		color: var(--faint)
+
+// The level typed in edit mode, wide enough for two digits beside the spinner.
+.mgt2 input.f.lvl-in
+	width: 3.5rem
+	padding: 1px 4px
+
+// The unskilled row is derived: under a rule of its own, a step quieter than the skills it follows.
+.mgt2 table.rows tfoot tr.unskilled td
+	color: var(--mute)
+	border-top: 1px solid var(--rule)
+	border-bottom: 0
+
+// A skill the actor lacks: recoloured like a level 0, never faded, so it still clears the contrast floor.
+.mgt2 table.rows tr.unheld td
+	color: var(--faint)
+
+// Held · All · Combat, between the block's count and its `+`.
+.mgt2 .sect .skill-views
+	margin-left: auto
+	border: 0
+	a
+		display: inline-block
+	& ~ .add
+		margin-left: 0

@@ -1,0 +1,36 @@
+{
+  "_id": "demoSkillsetDock",
+  "name": "Demo — Dockside Crew",
+  "type": "skillset",
+  "img": "icons/svg/book.svg",
+  "flags": {
+    "mgt2": {
+      "demo": {
+        "order": 48,
+        "cliff": "a row is one name typed whole and one level, and the group is read where it is picked, never stored",
+        "teaches": [
+          "Each row is a skill's name and a level. A speciality stays in the name, Seafarer (personal), because the name is what every skill reader matches.",
+          "A level 0 is a level: it is written, and the paste field reads a skill typed with no number as 0 on a group.",
+          "The same skill twice is two rows. Picked as a creation package, it is two picks.",
+          "The closing screen's package editor lists every skill group of the world and of the compendiums, and copies the one picked into the package, each level written."
+        ],
+        "trap": "A skill group is never stored on an actor: creating one on a sheet is refused. Left in this compendium it is not offered on the closing screen, like every demo document; import it into the world first. The package keeps a copy, so a group edited later changes no draft already running."
+      }
+    }
+  },
+  "system": {
+    "description": "<p>What the harbour expects of anyone signing on for a season at the Bellweather docks. Invented for this pack, and no book's package.</p>",
+    "subType": "skillset",
+    "source": { "book": "", "page": "" },
+    "rows": [
+      { "name": "Seafarer (personal)", "level": 1 },
+      { "name": "Mechanic", "level": 1 },
+      { "name": "Vacc Suit", "level": 0 },
+      { "name": "Recon", "level": 1 },
+      { "name": "Gun Combat (slug)", "level": 0 },
+      { "name": "Persuade", "level": 1 },
+      { "name": "Mechanic", "level": 1 }
+    ]
+  },
+  "effects": []
+}

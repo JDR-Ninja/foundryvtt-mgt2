@@ -1,6 +1,6 @@
 {{! The description and where it is printed, edited on Details or on the Description tab. `rows`
-    defaults to 6; a contact's description is its own editor, so it takes the source fields alone. }}
-{{#unless (eq item.type "contact")}}
+    defaults to 6; a contact's or a skill group's description is its own editor, so it takes the source fields alone. }}
+{{#unless @root.proseDescription}}
 <textarea class="f edit-only" name="system.description" rows="{{#if rows}}{{rows}}{{else}}6{{/if}}">{{system.description}}</textarea>
 {{/unless}}
 <div class="grid cols2 edit-only">

@@ -4319,6 +4319,9 @@ li.chat-message {
   width: 13px;
   height: 13px;
 }
+.mgt2 .sect .add + .add {
+  margin-left: 0;
+}
 .mgt2 .sect .acts {
   margin-left: auto;
 }
@@ -7936,6 +7939,32 @@ ul.softwares li:hover a {
   color: var(--faint);
 }
 
+.mgt2 input.f.lvl-in {
+  width: 3.5rem;
+  padding: 1px 4px;
+}
+
+.mgt2 table.rows tfoot tr.unskilled td {
+  color: var(--mute);
+  border-top: 1px solid var(--rule);
+  border-bottom: 0;
+}
+
+.mgt2 table.rows tr.unheld td {
+  color: var(--faint);
+}
+
+.mgt2 .sect .skill-views {
+  margin-left: auto;
+  border: 0;
+}
+.mgt2 .sect .skill-views a {
+  display: inline-block;
+}
+.mgt2 .sect .skill-views ~ .add {
+  margin-left: 0;
+}
+
 .mgt2.application.world {
   container-type: inline-size;
   container-name: sheet;
@@ -8208,7 +8237,7 @@ ul.softwares li:hover a {
 .mgt2 .seg {
   display: inline-flex;
 }
-.mgt2 .seg button {
+.mgt2 .seg button, .mgt2 .seg > a {
   height: auto;
   min-height: 0;
   padding: 1px 8px 2px;
@@ -8224,33 +8253,33 @@ ul.softwares li:hover a {
   border-radius: 0;
   cursor: var(--cursor-pointer);
 }
-.mgt2 .seg button:first-child {
+.mgt2 .seg button:first-child, .mgt2 .seg > a:first-child {
   border-radius: var(--r-ctl) 0 0 var(--r-ctl);
 }
-.mgt2 .seg button:last-child {
+.mgt2 .seg button:last-child, .mgt2 .seg > a:last-child {
   border-radius: 0 var(--r-ctl) var(--r-ctl) 0;
 }
-.mgt2 .seg button + button {
+.mgt2 .seg button + button, .mgt2 .seg button + a, .mgt2 .seg > a + button, .mgt2 .seg > a + a {
   border-left: 0;
 }
-.mgt2 .seg button:hover {
+.mgt2 .seg button:hover, .mgt2 .seg > a:hover {
   color: var(--ink);
   background: var(--hover);
 }
-.mgt2 .seg button.on {
+.mgt2 .seg button.on, .mgt2 .seg > a.on {
   color: var(--accent-hot);
   background: var(--accent-soft);
   border-color: var(--accent-line);
 }
-.mgt2 .seg button.on + button {
+.mgt2 .seg button.on + button, .mgt2 .seg button.on + a, .mgt2 .seg > a.on + button, .mgt2 .seg > a.on + a {
   border-left: 1px solid var(--accent-line);
 }
-.mgt2 .seg button.on[data-state=derive] {
+.mgt2 .seg button.on[data-state=derive], .mgt2 .seg > a.on[data-state=derive] {
   color: var(--ink);
   background: var(--hover);
   border-color: var(--rule);
 }
-.mgt2 .seg button.on[data-state=derive] + button {
+.mgt2 .seg button.on[data-state=derive] + button, .mgt2 .seg button.on[data-state=derive] + a, .mgt2 .seg > a.on[data-state=derive] + button, .mgt2 .seg > a.on[data-state=derive] + a {
   border-left: 0;
 }
 
@@ -9996,6 +10025,25 @@ ul.softwares li:hover a {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--danger);
+}
+
+.mgt2 .skillsetblock .paste {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+.mgt2 .skillsetblock .paste textarea {
+  resize: vertical;
+}
+.mgt2 .skillsetblock .paste .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mgt2 .skillsetblock .paste .btn {
+  flex: none;
 }
 
 .mgt2 nav.horizontal-tabs a.item.gmtab {

@@ -1,12 +1,14 @@
 import { BenefitPicker } from "./benefit-picker.js";
-import { Chargen } from "./chargen.js";
+import { CHARGEN_SCOPE, Chargen, PACKAGE_TAKEN_KEY } from "./chargen.js";
 import { Grants, MUSTER_TABLE } from "./chargen-grants.js";
 import { Muster } from "./chargen-muster.js";
 import { CreationOptions } from "./chargen-rolls.js";
+import { CareerLibrary } from "./chargen-tables.js";
 import { applyCell } from "./chargen-term.js";
 import { MGT2 } from "./config.js";
 import { MGT2Helper } from "./helper.js";
 import { MGT2Screen } from "./screens.js";
+import { resolveSkill, SKILL_NAMES, vocabularyKey } from "./skill-identity.js";
 
 const { ApplicationV2, DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -34,17 +36,34 @@ export const Package = {
         return game.settings.set("mgt2", PACKAGE_SETTING, { name, skills });
     },
 
-    /** One typed entry read as a grant. @returns {{label: string, name: string, level: number}} */
+    /** One typed entry read as a grant, level 1 when no number is typed. @returns {{label: string, name: string, level: number}} */
     entry(text) {
-        const label = String(text ?? "").trim();
-        const match = label.match(/^(.*?)\s+(\d+)$/);
-        return match
-            ? { label, name: match[1].trim(), level: Number(match[2]) }
-            : { label, name: label, level: 1 };
+        return MGT2Helper.skillEntry(text, 1);
     },
 
     picks(actor) {
         return [...Chargen.read(actor).packagePicks];
+    },
+
+    /** The skill groups a table can pick from, once per name: the world's, then each Item compendium's index. */
+    async groups() {
+        const byName = (a, b) => a.name.localeCompare(b.name, game.i18n.lang);
+        const world = game.items.filter(item => item.type === "skillset")
+            .map(item => ({ name: item.name, rows: item.system.rows })).sort(byName);
+        // Only the packs this user may open: a hidden one's index is refused on a player's client.
+        const visible = game.packs.filter(pack => (pack.documentName === "Item") && pack.visible);
+        const packed = (await CareerLibrary.entries(["system.rows"], visible)).filter(({ entry }) => entry.type === "skillset")
+            .map(({ entry }) => ({ name: entry.name, rows: entry.system?.rows ?? [] })).sort(byName);
+        const seen = new Set();
+        return [...world, ...packed].filter(group => {
+            const key = MGT2Helper.skillSlug(group.name);
+            return !seen.has(key) && seen.add(key);
+        });
+    },
+
+    /** A group's rows as the pool stores them, every level written: a bare name reads as 1. */
+    fromRows(rows) {
+        return rows.filter(row => row.name?.trim()).map(row => `${row.name.trim()} ${row.level ?? 0}`);
     },
 
     /**
@@ -55,17 +74,28 @@ export const Package = {
     remaining(roster) {
         const declared = this.read();
         const taken = new Map();
-        const bump = name => taken.set(name.toLowerCase(), (taken.get(name.toLowerCase()) ?? 0) + 1);
+        // By identity, so a pick typed `Pilote 1` drains a package that prints `Pilot 1`.
+        const bump = name => {
+            const key = MGT2Helper.skillKey(name);
+            taken.set(key, (taken.get(key) ?? 0) + 1);
+        };
         for ( const actor of roster ) for ( const pick of this.picks(actor) ) bump(this.entry(pick).name);
         for ( const actor of game.actors ) {
             if ( (actor.type !== "character") || Chargen.isInCreation(actor) ) continue;
+            // The picks a Traveller left creation with, which a raise of a skill they held leaves no other trace of.
+            const kept = actor.getFlag(CHARGEN_SCOPE, PACKAGE_TAKEN_KEY);
+            if ( kept ) {
+                if ( kept.name === declared.name ) for ( const pick of kept.picks ?? [] ) bump(this.entry(pick).name);
+                continue;
+            }
+            // A Traveller who finished before the picks were kept: the skills the package wrote.
             for ( const skill of Grants.skills(actor) ) {
                 const provenance = skill.system.provenance;
                 if ( (provenance?.table === PACKAGE_TABLE) && (provenance.note === declared.name) ) bump(skill.name);
             }
         }
         return declared.skills.filter(text => {
-            const key = this.entry(text).name.toLowerCase();
+            const key = MGT2Helper.skillKey(this.entry(text).name);
             const held = taken.get(key) ?? 0;
             if ( !held ) return true;
             taken.set(key, held - 1);
@@ -86,9 +116,45 @@ export const Package = {
     /** The solo option's one skill, taken once and recorded where the package's picks are. */
     async takeSolo(actor, name) {
         if ( !actor?.canUserModify(game.user, "update") || this.picks(actor).length ) return null;
+        const speciality = await this.speciality(actor, name, 1);
+        if ( speciality === null ) return null;
         await Chargen.update(actor, { packagePicks: [name] });
-        return Grants.grantSkill(actor, { name, level: 1, mode: "atLeast",
+        return Grants.grantSkill(actor, { name, speciality, level: 1, mode: "atLeast",
             provenance: { term: Chargen.read(actor).term, table: PACKAGE_TABLE, note: name } });
+    },
+
+    /**
+     * Core folio 58: a Traveller picks a speciality when they gain level 1 in a skill that has two or more.
+     * A package prints the skill bare, so the pick is asked here, out of the skill vocabulary.
+     * @returns {Promise<string|null>}   The speciality in the reader's language, "" when none is asked, null when cancelled
+     */
+    async speciality(actor, name, level) {
+        if ( level < 1 ) return "";
+        const id = resolveSkill(name);
+        if ( !id || id.speciality || id.typed ) return "";
+        const keys = Object.keys(SKILL_NAMES[id.skill] ?? {}).filter(key => key !== "name");
+        if ( keys.length < 2 ) return "";
+        // A Traveller who already holds one of its specialities keeps the grant on what they hold.
+        const held = Grants.skills(actor).some(skill => MGT2Helper.matchesSkill(MGT2Helper.skillParent(skill.name) ?? skill.name, name)
+            && MGT2Helper.skillSpeciality(skill));
+        if ( held ) return "";
+        // Shown in the reader's language, stored in the language the package names the skill in.
+        const label = key => game.i18n.localize(`MGT2.Skills.${id.skill}.${key}`).split("|")[0].trim();
+        const typed = vocabularyKey(name);
+        const lang = Math.max(0, SKILL_NAMES[id.skill].name.findIndex(names => names.split("|")
+            .some(one => vocabularyKey(one) === typed)));
+        const stored = key => SKILL_NAMES[id.skill][key][lang].split("|")[0].trim();
+        const options = keys.map(key => `<option value="${foundry.utils.escapeHTML(stored(key))}">${
+            foundry.utils.escapeHTML(label(key))}</option>`).join("");
+        const picked = await DialogV2.prompt({
+            window: { title: "MGT2.Chargen.Term.PickSpeciality" },
+            classes: ["mgt2"],
+            content: `<div class="form-group"><label>${foundry.utils.escapeHTML(MGT2Helper.skillLabel(name))}</label>
+                <select name="speciality">${options}</select></div>`,
+            ok: { label: "MGT2.Chargen.Term.Apply", callback: (event, button) => button.form.elements.speciality.value },
+            rejectClose: false
+        });
+        return picked || null;
     },
 
     /** Take one entry out of the pool. */
@@ -99,9 +165,11 @@ export const Package = {
             ui.notifications.warn(game.i18n.format("MGT2.Chargen.Screen.NoPermission", { name: actor.name }));
             return null;
         }
+        const speciality = await this.speciality(actor, entry.name, entry.level);
+        if ( speciality === null ) return null;
         await Chargen.update(actor, { packagePicks: [...this.picks(actor), entry.label] });
         return Grants.grantSkill(actor, {
-            name: entry.name, level: entry.level, mode: "atLeast",
+            name: entry.name, speciality, level: entry.level, mode: "atLeast",
             provenance: { term: Chargen.read(actor).term, table: PACKAGE_TABLE, note: this.read().name }
         });
     }
@@ -455,13 +523,17 @@ export class ChargenClose extends MGT2Screen(HandlebarsApplicationMixin(Applicat
         return this.render();
     }
 
-    /** The table declares the package, once. */
+    /** The table declares the package, once: typed, or copied from a skill group. */
     static async #onEditPackage() {
         const current = Package.read();
+        const groups = await Package.groups();
+        const picker = groups.length ? `<div class="form-group"><label>${game.i18n.localize("MGT2.Chargen.Close.PackageGroup")}</label>
+                <select name="group"><option value=""></option>${groups.map((group, index) =>
+                    `<option value="${index}">${foundry.utils.escapeHTML(group.name)}</option>`).join("")}</select></div>` : "";
         const typed = await DialogV2.prompt({
             window: { title: "MGT2.Chargen.Close.PackageEdit" },
             classes: ["mgt2"],
-            content: `<p>${game.i18n.localize("MGT2.Chargen.Close.PackageHint")}</p>
+            content: `<p>${game.i18n.localize("MGT2.Chargen.Close.PackageHint")}</p>${picker}
                 <div class="form-group"><label>${game.i18n.localize("MGT2.Chargen.Close.PackageName")}</label>
                 <input type="text" name="name" value="${foundry.utils.escapeHTML(current.name)}"></div>
                 <div class="form-group"><label>${game.i18n.localize("MGT2.Chargen.Close.PackageSkills")}</label>
@@ -469,9 +541,17 @@ export class ChargenClose extends MGT2Screen(HandlebarsApplicationMixin(Applicat
             ok: { label: "MGT2.Chargen.Close.PackageSave",
                 callback: (event, button) => ({
                     name: button.form.elements.name.value.trim(),
-                    skills: button.form.elements.skills.value.split(/[,\n]/)
-                        .map(entry => entry.trim()).filter(entry => entry)
+                    skills: MGT2Helper.skillEntries(button.form.elements.skills.value).map(entry => entry.label)
                 }) },
+            render: (event, dialog) => {
+                const form = dialog.element.querySelector("form");
+                form?.elements.group?.addEventListener("change", ({ target }) => {
+                    const group = groups[target.value];
+                    if ( !group ) return;
+                    form.elements.name.value = group.name;
+                    form.elements.skills.value = Package.fromRows(group.rows).join(", ");
+                });
+            },
             rejectClose: false
         });
         if ( !typed ) return;
