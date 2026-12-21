@@ -1,0 +1,8 @@
+{{! A case a lock withholds from this viewer: what the referee says of it, and under `named` its name and mass. }}
+<div class="withheld{{#if named}} named{{/if}}">
+	<span class="ic"><i class="fa-solid fa-lock"></i></span>
+	<span class="lbl">{{#if named}}<b>{{held.name}}</b>{{/if}}{{localize 'MGT2.Actor.stash.Withheld'}}</span>
+	{{#if (and named held.mass)}}<span class="kg">{{weightText held.mass}}</span>{{/if}}
+	{{#if held.said}}<p class="said">{{held.said}}</p>{{/if}}
+	<p class="why">{{localize 'MGT2.Errors.LockedContainer'}}</p>
+</div>

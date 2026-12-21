@@ -4,6 +4,44 @@
 
 ---
 
+## [0.2.19]
+
+### New
+
+* **NPC inventory**: the NPC sheet gets an *Inventory* tab for the gear that does not fight: equipment,
+  consumables, computers and their programs, augments, containers and what they hold.
+* **Loot**: the referee opens a loot window from the token tools, an NPC sheet or the Actors directory,
+  drops in the bodies and the Travellers who share, then hands out each object or lets the players claim
+  from a chat card. A contested object is settled by the referee or by 2D; credits are split; what nobody
+  takes stays on the body or goes to a stash. One validation moves everything, and a split cut short can
+  be finished or stopped.
+* **Skills**: the Skills block is edited row by row: a level typed in place, a skill added or removed
+  without leaving the sheet.
+* **Skill groups**: a new *Skill group* Item lists skills with their levels. Dropped on a Traveller, an
+  NPC or a robot, it raises each skill to at least its level (within the creation limits during
+  creation) and says what it added, found held or capped. An NPC can fill its skills from one, and the
+  package that closes creation can be picked from one.
+* **Skill views**: the Skills block shows *Held*, *All* (skills not held are greyed and roll unskilled) or
+  *Combat* (the skills marked for combat); an option switches a sheet to *Combat* while its character is
+  in the active combat.
+* **Skill names**: every skill and speciality has one name in each of the four languages; a skill typed
+  or imported in any of them is recognised and shown in yours.
+
+### Fixes
+
+* **Locked computers**: a player no longer sees a locked computer or its programs on a Traveller or NPC
+  sheet, nor its name in a program's computer list.
+* **Programs**: a program whose computer sits in a container is listed under that computer.
+* **Encumbrance**: a creature, or an NPC with no STR and no END, is never encumbered.
+* **NPC sheets**: only someone who can edit the sheet can drag its rows.
+* **Roll prompt**: a modifier tied to range (a fitted laser sight, distance traits) no longer stays ticked
+  at every range, a 0.2.18 regression.
+* **Unskilled checks** keep the skill's name: unskilled Medic gives first aid, unskilled Melee can grapple.
+* **Creation**: a package pick at level 1 asks its speciality; a pick that raised a skill already held no
+  longer returns to the pool once creation ends.
+* **Vehicles** refuse a plain skill; Traveller, NPC and robot sheets warn when an Item type they do not
+  take is dropped.
+
 ## [0.2.18]
 
 **Verified on Foundry VTT 14.371.**

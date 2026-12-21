@@ -481,6 +481,16 @@
 		font-size: 10px
 		color: var(--faint)
 
+// What a container holds, indented under it by how deep it sits.
+.mgt2 table.rows td[style*="--depth"]
+	padding-left: calc(6px + var(--depth) * 18px)
+	.lockpill
+		margin-left: 8px
+		padding: 0 8px 0 6px
+
+.mgt2 table.rows tr.box td:first-child
+	font-weight: 600
+
 // --------------------------------------------
 //  Training strip — a readout, and one verb at most
 // --------------------------------------------
@@ -683,6 +693,11 @@
 	color: var(--mute)
 	.total
 		font-variant-numeric: tabular-nums
+	.flag
+		font-family: var(--cond)
+		font-weight: 600
+		letter-spacing: 0.14em
+		color: var(--danger)
 
 .computer-overload,
 .computer-overload i
@@ -711,10 +726,6 @@
 		cursor: var(--cursor-pointer)
 		&:hover
 			color: var(--danger)
-
-.mgt2 .mgt2-npc-panel
-	display: flex
-	flex-direction: column
 
 // Core places an editor's text absolutely, so nothing in this panel gave the two editors a height:
 // the menu took all of it. Read, the text sizes the box; editing, a floor and a drag handle.
@@ -1184,14 +1195,16 @@
 // The shell holds the nav and the six bodies; each body is the `.mgt2-panel` that scrolls and
 // carries the column inset, so the shell itself takes neither padding nor a scrollbar.
 .mgt2 .mgt2-spacecraft-panel,
-.mgt2 .mgt2-robot-panel
+.mgt2 .mgt2-robot-panel,
+.mgt2 .mgt2-npc-panel
 	display: flex
 	flex-direction: column
 	min-height: 0
 	overflow: hidden
 
 .mgt2 .tab[data-group="spacecraft"].active,
-.mgt2 .tab[data-group="robot"].active
+.mgt2 .tab[data-group="robot"].active,
+.mgt2 .tab[data-group="npc"].active
 	display: flex
 	flex-direction: column
 	flex: 1 1 auto
@@ -1763,7 +1776,7 @@ ul.softwares
 	// Scoped to the sheet that declares the container: the item sheet is 630 px wide, under this
 	// breakpoint, and the day it gains `container-type` — tempting, its specs grid wants to reflow —
 	// an unscoped rule would blank every one of its tab labels.
-	.mgt2.application.character nav.horizontal-tabs a.item
+	.mgt2.application.character:not(.npc) nav.horizontal-tabs a.item
 		padding: 8px 12px
 		span
 			display: none

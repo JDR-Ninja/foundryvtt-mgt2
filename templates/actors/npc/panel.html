@@ -1,192 +1,202 @@
-<section class="mgt2-panel active mgt2-npc-panel">
+{{! The strip and both bodies are one part, so a change redraws them together and the open tab keeps its scroll. }}
+<section class="mgt2-npc-panel">
+	{{#if tabs.gear}}
+	{{> systems/mgt2/templates/actors/parts/tabs-nav.html group="npc" navClass="horizontal-tabs tabs" tabs=tabs}}
+	{{/if}}
 
-	{{#if isCreature}}
-	{{! Fight or Flight (Core p.90). The lookup keys on the pattern ALONE: the published statblocks
-	    pair diet and pattern freely, so the table's diet grouping is not part of the key. }}
-	<div class="block">
-		<div class="sect">
-			<h3>{{localize 'MGT2.Actor.npc.Behaviour'}}</h3>
-			{{#if npc.reaction}}<span class="count">{{localize npc.reaction.label}}</span>{{/if}}
-		</div>
-		{{#if npc.reaction}}
-		<div class="reaction">
-			{{#if npc.reaction.thresholds}}
-			<dl class="statline" data-derived="system.reaction">
-				<div class="stat{{#unless npc.reaction.flee}} none{{/unless}}">
-					<dt>{{localize 'MGT2.Actor.npc.Flee'}}</dt>
-					<dd>{{#if npc.reaction.flee}}{{npc.reaction.flee}}&minus;{{else}}&mdash;{{/if}}</dd>
-				</div>
-				<div class="stat{{#unless npc.reaction.attack}} none{{/unless}}">
-					<dt>{{localize 'MGT2.Actor.npc.Attack'}}</dt>
-					<dd>{{#if npc.reaction.attack}}{{npc.reaction.attack}}+{{else}}&mdash;{{/if}}</dd>
-				</div>
-				{{#if npc.reaction.altAttack}}
-				<div class="stat">
-					<dt>{{localize 'MGT2.Actor.npc.AttackIfLarger'}}</dt>
-					<dd>{{npc.reaction.altAttack}}+</dd>
-				</div>
+	<section class="tab mgt2-panel{{#if tabs.sheet.active}} active{{/if}}" data-group="npc" data-tab="sheet">
+		{{#if isCreature}}
+		{{! Fight or Flight (Core p.90). The lookup keys on the pattern ALONE: the published statblocks
+		    pair diet and pattern freely, so the table's diet grouping is not part of the key. }}
+		<div class="block">
+			<div class="sect">
+				<h3>{{localize 'MGT2.Actor.npc.Behaviour'}}</h3>
+				{{#if npc.reaction}}<span class="count">{{localize npc.reaction.label}}</span>{{/if}}
+			</div>
+			{{#if npc.reaction}}
+			<div class="reaction">
+				{{#if npc.reaction.thresholds}}
+				<dl class="statline" data-derived="system.reaction">
+					<div class="stat{{#unless npc.reaction.flee}} none{{/unless}}">
+						<dt>{{localize 'MGT2.Actor.npc.Flee'}}</dt>
+						<dd>{{#if npc.reaction.flee}}{{npc.reaction.flee}}&minus;{{else}}&mdash;{{/if}}</dd>
+					</div>
+					<div class="stat{{#unless npc.reaction.attack}} none{{/unless}}">
+						<dt>{{localize 'MGT2.Actor.npc.Attack'}}</dt>
+						<dd>{{#if npc.reaction.attack}}{{npc.reaction.attack}}+{{else}}&mdash;{{/if}}</dd>
+					</div>
+					{{#if npc.reaction.altAttack}}
+					<div class="stat">
+						<dt>{{localize 'MGT2.Actor.npc.AttackIfLarger'}}</dt>
+						<dd>{{npc.reaction.altAttack}}+</dd>
+					</div>
+					{{/if}}
+				</dl>
 				{{/if}}
-			</dl>
+				<button type="button" class="btn hot" data-action="reactionRoll">{{localize 'MGT2.Actor.npc.ReactionRoll'}}</button>
+			</div>
+			{{#if (or npc.reaction.fleeGate npc.reaction.gate)}}
+			<ul class="gates">
+				{{#if npc.reaction.fleeGate}}<li><i class="fa-solid fa-person-running" aria-hidden="true"></i>{{localize npc.reaction.fleeGate}}</li>{{/if}}
+				{{#if npc.reaction.gate}}<li><i class="fa-solid fa-crosshairs" aria-hidden="true"></i>{{localize npc.reaction.gate}}</li>{{/if}}
+			</ul>
 			{{/if}}
-			<button type="button" class="btn hot" data-action="reactionRoll">{{localize 'MGT2.Actor.npc.ReactionRoll'}}</button>
+			{{else}}
+			<p class="hint">{{localize 'MGT2.Actor.npc.NoPattern'}}</p>
+			{{/if}}
 		</div>
-		{{#if (or npc.reaction.fleeGate npc.reaction.gate)}}
-		<ul class="gates">
-			{{#if npc.reaction.fleeGate}}<li><i class="fa-solid fa-person-running" aria-hidden="true"></i>{{localize npc.reaction.fleeGate}}</li>{{/if}}
-			{{#if npc.reaction.gate}}<li><i class="fa-solid fa-crosshairs" aria-hidden="true"></i>{{localize npc.reaction.gate}}</li>{{/if}}
-		</ul>
-		{{/if}}
-		{{else}}
-		<p class="hint">{{localize 'MGT2.Actor.npc.NoPattern'}}</p>
-		{{/if}}
-	</div>
 
-	{{! In play the header's stat line carries ground, swim and fly, and its meta line the note. }}
-	<div class="block edit-only">
-		<div class="sect"><h3>{{localize 'MGT2.Actor.npc.Speed'}}</h3></div>
-		<dl class="statline grid play-only" data-derived="system.speed">
-			<div class="stat"><dt>{{localize 'MGT2.Actor.npc.SpeedGround'}}</dt><dd>{{system.speed.ground}}<i>m</i></dd></div>
-			<div class="stat{{#unless system.speed.swim}} none{{/unless}}">
-				<dt>{{localize 'MGT2.Actor.npc.SpeedSwim'}}</dt>
-				<dd>{{#if system.speed.swim}}{{system.speed.swim}}<i>m</i>{{else}}&mdash;{{/if}}</dd>
+		{{! In play the header's stat line carries ground, swim and fly, and its meta line the note. }}
+		<div class="block edit-only">
+			<div class="sect"><h3>{{localize 'MGT2.Actor.npc.Speed'}}</h3></div>
+			<dl class="statline grid play-only" data-derived="system.speed">
+				<div class="stat"><dt>{{localize 'MGT2.Actor.npc.SpeedGround'}}</dt><dd>{{system.speed.ground}}<i>m</i></dd></div>
+				<div class="stat{{#unless system.speed.swim}} none{{/unless}}">
+					<dt>{{localize 'MGT2.Actor.npc.SpeedSwim'}}</dt>
+					<dd>{{#if system.speed.swim}}{{system.speed.swim}}<i>m</i>{{else}}&mdash;{{/if}}</dd>
+				</div>
+				<div class="stat{{#unless npc.flyBand}} none{{/unless}}">
+					<dt>{{localize 'MGT2.Actor.npc.SpeedFly'}}</dt>
+					<dd class="word">{{#if npc.flyBand}}{{localize npc.flyBand}}{{else}}&mdash;{{/if}}</dd>
+				</div>
+				<div class="stat{{#unless system.speed.note}} none{{/unless}}">
+					<dt>{{localize 'MGT2.Actor.npc.SpeedNote'}}</dt>
+					<dd class="word">{{#if system.speed.note}}{{system.speed.note}}{{else}}&mdash;{{/if}}</dd>
+				</div>
+			</dl>
+			<div class="grid edit-only">
+				<label>
+					<span class="lbl">{{localize 'MGT2.Actor.npc.SpeedGround'}} ({{localize 'MGT2.Actor.npc.Metres'}})</span>
+					{{formInput systemFields.speed.fields.ground name="system.speed.ground" value=system.speed.ground classes="f num"}}
+				</label>
+				<label>
+					<span class="lbl">{{localize 'MGT2.Actor.npc.SpeedSwim'}} ({{localize 'MGT2.Actor.npc.Metres'}})</span>
+					{{formInput systemFields.speed.fields.swim name="system.speed.swim" value=system.speed.swim classes="f num"}}
+				</label>
+				{{! A Speed Band and not metres: `Flyer (X)` names "a maximum Speed Band" (Core p.85). The trait is the
+				    fact, so the select has no name: NpcActorSheet#setFly writes the trait. }}
+				<label>
+					<span class="lbl">{{localize 'MGT2.Actor.npc.SpeedFly'}} ({{localize 'MGT2.Actor.npc.SpeedBand'}})</span>
+					<select class="f" data-fly>
+						<option value="">&mdash;</option>
+						{{#each choices.speedBands as |label key|}}
+						<option value="{{@index}}"{{#if (eq @index ../system.speed.fly)}} selected{{/if}}>{{localize label}}</option>
+						{{/each}}
+					</select>
+				</label>
+				<label class="wide">
+					<span class="lbl">{{localize 'MGT2.Actor.npc.SpeedNote'}}</span>
+					{{formInput systemFields.speed.fields.note name="system.speed.note" value=system.speed.note classes="f" placeholder=(localize 'MGT2.Actor.npc.SpeedNotePlaceholder')}}
+				</label>
 			</div>
-			<div class="stat{{#unless npc.flyBand}} none{{/unless}}">
-				<dt>{{localize 'MGT2.Actor.npc.SpeedFly'}}</dt>
-				<dd class="word">{{#if npc.flyBand}}{{localize npc.flyBand}}{{else}}&mdash;{{/if}}</dd>
+		</div>
+		{{/if}}
+
+		{{! Attacks are `weapon` Items flagged `natural`, never an array: an array would fork the roll
+		    path, the chat card and the damage application, all of which already work. }}
+		<div class="block{{#if npc.vacant.attacks}} edit-only{{/if}}">
+			<div class="sect">
+				<h3>{{localize 'MGT2.Actor.npc.Attacks'}}</h3>
+				<span class="count">{{naturals.length}}</span>
+				{{#if isCreature}}<i class="fa-solid fa-circle-info note" data-tooltip="{{localize 'MGT2.Actor.npc.NaturalHint'}}"></i>{{/if}}
+				<a class="add edit-only" data-action="itemCreate" data-type-item="weapon" data-natural="true" data-create-name="{{localize 'MGT2.Actor.NewAttack'}}" data-tooltip="{{localize 'MGT2.Actor.AddWeapon'}}"><i class="fa-solid fa-plus"></i></a>
 			</div>
-			<div class="stat{{#unless system.speed.note}} none{{/unless}}">
-				<dt>{{localize 'MGT2.Actor.npc.SpeedNote'}}</dt>
-				<dd class="word">{{#if system.speed.note}}{{system.speed.note}}{{else}}&mdash;{{/if}}</dd>
+			{{#if naturals.length}}
+			<ul class="attacks">
+				{{#each naturals as |weapon|}}{{> systems/mgt2/templates/actors/parts/attack-card.html weapon=weapon drag=true}}{{/each}}
+			</ul>
+			{{/if}}
+		</div>
+
+		{{#if carried.length}}
+		<div class="block">
+			<div class="sect">
+				<h3>{{localize 'MGT2.Items.Weapons'}}</h3>
+				<span class="count">{{carried.length}}</span>
+			</div>
+			<ul class="attacks">
+				{{#each carried as |weapon|}}{{> systems/mgt2/templates/actors/parts/attack-card.html weapon=weapon drag=true}}{{/each}}
+			</ul>
+		</div>
+		{{/if}}
+
+		{{> systems/mgt2/templates/actors/parts/armour-rows.html drag=true}}
+
+		<div class="block">
+			<div class="sect">
+				<h3>{{localize 'MGT2.Actor.Skills'}}</h3>
+				<span class="count">{{skills.length}}</span>
+				{{#if isCreature}}<i class="fa-solid fa-circle-info note" data-tooltip="{{localize 'MGT2.Actor.npc.SkillDefaults'}}"></i>{{/if}}
+				{{> systems/mgt2/templates/actors/parts/skill-views.html}}
+				<a class="add edit-only" data-action="skillsetFill" data-tooltip="{{localize 'MGT2.Actor.SkillsetFill'}}"><i class="fa-solid fa-layer-group"></i></a>
+				<a class="add edit-only" data-action="itemCreate" data-type-item="talent" data-subtype="skill" data-create-name="{{localize 'MGT2.Actor.NewSkill'}}" data-tooltip="{{localize 'MGT2.Actor.AddSkill'}}"><i class="fa-solid fa-plus"></i></a>
+			</div>
+			<table class="rows">
+				<tbody>
+					{{#each skillRows as |skill|}}
+					<tr class="drag-item-list" data-item-id="{{skill._id}}">
+						<td><button type="button" class="roll" data-action="roll" data-roll="skill" data-roll-skill="{{skill._id}}">{{skill.rollName}}</button></td>
+						<td class="r num">{{> systems/mgt2/templates/actors/parts/skill-level.html skill=skill}}</td>
+						{{> systems/mgt2/templates/actors/parts/row-controls.html edit="MGT2.Actor.EditSkill" del="MGT2.Actor.DeleteSkill" mark=skill.mark markName=skill.rollName}}
+					</tr>
+					{{/each}}
+					{{> systems/mgt2/templates/actors/parts/skill-unheld.html align="r"}}
+				</tbody>
+				{{> systems/mgt2/templates/actors/parts/skill-unskilled.html align="r"}}
+			</table>
+		</div>
+
+		{{! The shared code row: NAME(param, param), each beside its rule gloss in play mode. }}
+		{{> systems/mgt2/templates/items/blocks/traits.html}}
+
+		{{! A creature is not somebody, so it names no species. }}
+		{{#unless isCreature}}
+		{{> systems/mgt2/templates/actors/parts/species.html}}
+		{{/unless}}
+
+		{{#if isCreature}}
+		{{! Both derived from the trait list, and both read by the damage pipeline rather than here. The
+		    size ladder is advisory: the table says a referee need not be bound by it, and the published
+		    statblocks break it constantly. }}
+		<dl class="statline grid" data-derived="system.damageResponse">
+			<div class="stat">
+				<dt>{{localize 'MGT2.Actor.npc.DamageResponse'}}</dt>
+				<dd class="word">{{localize (concat 'MGT2.DamageTransforms.' system.damageResponse.transform)}}</dd>
+			</div>
+			<div class="stat"><dt>{{localize 'MGT2.Actor.npc.Scale'}}</dt><dd class="word">{{localize (concat 'MGT2.Scales.' system.scale)}}</dd></div>
+			<div class="stat{{#unless npc.armourConditional}} none{{/unless}}"{{#if npc.armourConditional}} data-tooltip="{{#if npc.armourConditional.applied}}{{localize 'MGT2.Actor.npc.ArmourConditionalApplied' types=npc.armourConditional.types}}{{else}}{{localize 'MGT2.Actor.npc.ArmourConditionalUnapplied'}}{{/if}}"{{/if}}>
+				<dt>{{localize 'MGT2.Actor.npc.ArmourConditional'}}</dt>
+				<dd class="word">{{#if npc.armourConditional}}{{npc.armourConditional.score}} {{npc.armourConditional.condition}}{{else}}&mdash;{{/if}}</dd>
+			</div>
+			<div class="stat{{#unless npc.size.band}} none{{/unless}}"{{#if npc.size.band}} data-tooltip="{{localize (ifThen npc.size.agrees 'MGT2.Actor.npc.SizeAgrees' 'MGT2.Actor.npc.SizeAdvisory')}}"{{/if}}>
+				<dt>{{localize 'MGT2.Actor.npc.SizeRecommended'}}</dt>
+				<dd class="word">{{#if npc.size.band}}{{showDM npc.size.band.dm}} · {{npc.size.band.damage}}{{else}}&mdash;{{/if}}
+					{{#unless npc.size.agrees}}<a class="applysize edit-only" data-action="applySize" data-tooltip="{{localize 'MGT2.Actor.npc.SizeApply'}}"><i class="fa-solid fa-check"></i></a>{{/unless}}</dd>
 			</div>
 		</dl>
-		<div class="grid edit-only">
-			<label>
-				<span class="lbl">{{localize 'MGT2.Actor.npc.SpeedGround'}} ({{localize 'MGT2.Actor.npc.Metres'}})</span>
-				{{formInput systemFields.speed.fields.ground name="system.speed.ground" value=system.speed.ground classes="f num"}}
-			</label>
-			<label>
-				<span class="lbl">{{localize 'MGT2.Actor.npc.SpeedSwim'}} ({{localize 'MGT2.Actor.npc.Metres'}})</span>
-				{{formInput systemFields.speed.fields.swim name="system.speed.swim" value=system.speed.swim classes="f num"}}
-			</label>
-			{{! A Speed Band and not metres: `Flyer (X)` names "a maximum Speed Band" (Core p.85). The trait is the
-			    fact, so the select has no name: NpcActorSheet#setFly writes the trait. }}
-			<label>
-				<span class="lbl">{{localize 'MGT2.Actor.npc.SpeedFly'}} ({{localize 'MGT2.Actor.npc.SpeedBand'}})</span>
-				<select class="f" data-fly>
-					<option value="">&mdash;</option>
-					{{#each choices.speedBands as |label key|}}
-					<option value="{{@index}}"{{#if (eq @index ../system.speed.fly)}} selected{{/if}}>{{localize label}}</option>
-					{{/each}}
-				</select>
-			</label>
-			<label class="wide">
-				<span class="lbl">{{localize 'MGT2.Actor.npc.SpeedNote'}}</span>
-				{{formInput systemFields.speed.fields.note name="system.speed.note" value=system.speed.note classes="f" placeholder=(localize 'MGT2.Actor.npc.SpeedNotePlaceholder')}}
-			</label>
-		</div>
-	</div>
-	{{/if}}
-
-	{{! Attacks are `weapon` Items flagged `natural`, never an array: an array would fork the roll
-	    path, the chat card and the damage application, all of which already work. }}
-	<div class="block{{#if npc.vacant.attacks}} edit-only{{/if}}">
-		<div class="sect">
-			<h3>{{localize 'MGT2.Actor.npc.Attacks'}}</h3>
-			<span class="count">{{naturals.length}}</span>
-			{{#if isCreature}}<i class="fa-solid fa-circle-info note" data-tooltip="{{localize 'MGT2.Actor.npc.NaturalHint'}}"></i>{{/if}}
-			<a class="add edit-only" data-action="itemCreate" data-type-item="weapon" data-natural="true" data-create-name="{{localize 'MGT2.Actor.NewAttack'}}" data-tooltip="{{localize 'MGT2.Actor.AddWeapon'}}"><i class="fa-solid fa-plus"></i></a>
-		</div>
-		{{#if naturals.length}}
-		<ul class="attacks">
-			{{#each naturals as |weapon|}}{{> systems/mgt2/templates/actors/parts/attack-card.html weapon=weapon}}{{/each}}
-		</ul>
 		{{/if}}
-	</div>
 
-	{{#if carried.length}}
-	<div class="block">
-		<div class="sect">
-			<h3>{{localize 'MGT2.Items.Weapons'}}</h3>
-			<span class="count">{{carried.length}}</span>
+		<div class="block{{#if npc.vacant.biography}} edit-only{{/if}}">
+			<div class="sect"><h3>{{localize 'MGT2.Actor.Biography'}}</h3></div>
+			<prose-mirror name="system.biography" value="{{system.biography}}" toggled>{{{enriched.biography}}}</prose-mirror>
 		</div>
-		<ul class="attacks">
-			{{#each carried as |weapon|}}{{> systems/mgt2/templates/actors/parts/attack-card.html weapon=weapon}}{{/each}}
-		</ul>
-	</div>
-	{{/if}}
 
-	{{> systems/mgt2/templates/actors/parts/armour-rows.html}}
-
-	<div class="block">
-		<div class="sect">
-			<h3>{{localize 'MGT2.Actor.Skills'}}</h3>
-			<span class="count">{{skills.length}}</span>
-			{{#if isCreature}}<i class="fa-solid fa-circle-info note" data-tooltip="{{localize 'MGT2.Actor.npc.SkillDefaults'}}"></i>{{/if}}
-			{{> systems/mgt2/templates/actors/parts/skill-views.html}}
-			<a class="add edit-only" data-action="skillsetFill" data-tooltip="{{localize 'MGT2.Actor.SkillsetFill'}}"><i class="fa-solid fa-layer-group"></i></a>
-			<a class="add edit-only" data-action="itemCreate" data-type-item="talent" data-subtype="skill" data-create-name="{{localize 'MGT2.Actor.NewSkill'}}" data-tooltip="{{localize 'MGT2.Actor.AddSkill'}}"><i class="fa-solid fa-plus"></i></a>
+		<div class="block{{#if npc.vacant.notes}} edit-only{{/if}}">
+			<div class="sect"><h3>{{localize 'MGT2.Actor.Notes'}}</h3></div>
+			<prose-mirror name="system.notes" value="{{system.notes}}" toggled>{{{enriched.notes}}}</prose-mirror>
 		</div>
-		<table class="rows">
-			<tbody>
-				{{#each skillRows as |skill|}}
-				<tr class="drag-item-list" data-item-id="{{skill._id}}">
-					<td><button type="button" class="roll" data-action="roll" data-roll="skill" data-roll-skill="{{skill._id}}">{{skill.rollName}}</button></td>
-					<td class="r num">{{> systems/mgt2/templates/actors/parts/skill-level.html skill=skill}}</td>
-					{{> systems/mgt2/templates/actors/parts/row-controls.html edit="MGT2.Actor.EditSkill" del="MGT2.Actor.DeleteSkill" mark=skill.mark markName=skill.rollName}}
-				</tr>
-				{{/each}}
-				{{> systems/mgt2/templates/actors/parts/skill-unheld.html align="r"}}
-			</tbody>
-			{{> systems/mgt2/templates/actors/parts/skill-unskilled.html align="r"}}
-		</table>
-	</div>
 
-	{{! The shared code row: NAME(param, param), each beside its rule gloss in play mode. }}
-	{{> systems/mgt2/templates/items/blocks/traits.html}}
+		{{! What play mode folded, in one line: an empty block is a heading and nothing else. }}
+		{{#if (or npc.vacant.attacks npc.vacant.biography npc.vacant.notes)}}
+		<p class="vacant play-only">
+			{{#if npc.vacant.attacks}}<span>{{localize 'MGT2.Actor.npc.Attacks'}} <b>0</b></span>{{/if}}
+			{{#if npc.vacant.biography}}<a data-action="toggleSheetMode"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{localize 'MGT2.Actor.Biography'}}</a>{{/if}}
+			{{#if npc.vacant.notes}}<a data-action="toggleSheetMode"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{localize 'MGT2.Actor.Notes'}}</a>{{/if}}
+		</p>
+		{{/if}}
+	</section>
 
-	{{! A creature is not somebody, so it names no species. }}
-	{{#unless isCreature}}
-	{{> systems/mgt2/templates/actors/parts/species.html}}
-	{{/unless}}
-
-	{{#if isCreature}}
-	{{! Both derived from the trait list, and both read by the damage pipeline rather than here. The
-	    size ladder is advisory: the table says a referee need not be bound by it, and the published
-	    statblocks break it constantly. }}
-	<dl class="statline grid" data-derived="system.damageResponse">
-		<div class="stat">
-			<dt>{{localize 'MGT2.Actor.npc.DamageResponse'}}</dt>
-			<dd class="word">{{localize (concat 'MGT2.DamageTransforms.' system.damageResponse.transform)}}</dd>
-		</div>
-		<div class="stat"><dt>{{localize 'MGT2.Actor.npc.Scale'}}</dt><dd class="word">{{localize (concat 'MGT2.Scales.' system.scale)}}</dd></div>
-		<div class="stat{{#unless npc.armourConditional}} none{{/unless}}"{{#if npc.armourConditional}} data-tooltip="{{#if npc.armourConditional.applied}}{{localize 'MGT2.Actor.npc.ArmourConditionalApplied' types=npc.armourConditional.types}}{{else}}{{localize 'MGT2.Actor.npc.ArmourConditionalUnapplied'}}{{/if}}"{{/if}}>
-			<dt>{{localize 'MGT2.Actor.npc.ArmourConditional'}}</dt>
-			<dd class="word">{{#if npc.armourConditional}}{{npc.armourConditional.score}} {{npc.armourConditional.condition}}{{else}}&mdash;{{/if}}</dd>
-		</div>
-		<div class="stat{{#unless npc.size.band}} none{{/unless}}"{{#if npc.size.band}} data-tooltip="{{localize (ifThen npc.size.agrees 'MGT2.Actor.npc.SizeAgrees' 'MGT2.Actor.npc.SizeAdvisory')}}"{{/if}}>
-			<dt>{{localize 'MGT2.Actor.npc.SizeRecommended'}}</dt>
-			<dd class="word">{{#if npc.size.band}}{{showDM npc.size.band.dm}} · {{npc.size.band.damage}}{{else}}&mdash;{{/if}}
-				{{#unless npc.size.agrees}}<a class="applysize edit-only" data-action="applySize" data-tooltip="{{localize 'MGT2.Actor.npc.SizeApply'}}"><i class="fa-solid fa-check"></i></a>{{/unless}}</dd>
-		</div>
-	</dl>
-	{{/if}}
-
-	<div class="block{{#if npc.vacant.biography}} edit-only{{/if}}">
-		<div class="sect"><h3>{{localize 'MGT2.Actor.Biography'}}</h3></div>
-		<prose-mirror name="system.biography" value="{{system.biography}}" toggled>{{{enriched.biography}}}</prose-mirror>
-	</div>
-
-	<div class="block{{#if npc.vacant.notes}} edit-only{{/if}}">
-		<div class="sect"><h3>{{localize 'MGT2.Actor.Notes'}}</h3></div>
-		<prose-mirror name="system.notes" value="{{system.notes}}" toggled>{{{enriched.notes}}}</prose-mirror>
-	</div>
-
-	{{! What play mode folded, in one line: an empty block is a heading and nothing else. }}
-	{{#if (or npc.vacant.attacks npc.vacant.biography npc.vacant.notes)}}
-	<p class="vacant play-only">
-		{{#if npc.vacant.attacks}}<span>{{localize 'MGT2.Actor.npc.Attacks'}} <b>0</b></span>{{/if}}
-		{{#if npc.vacant.biography}}<a data-action="toggleSheetMode"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{localize 'MGT2.Actor.Biography'}}</a>{{/if}}
-		{{#if npc.vacant.notes}}<a data-action="toggleSheetMode"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{localize 'MGT2.Actor.Notes'}}</a>{{/if}}
-	</p>
+	{{#if tabs.gear}}
+	{{> systems/mgt2/templates/actors/npc/inventory.html}}
 	{{/if}}
 </section>

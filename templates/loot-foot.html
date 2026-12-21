@@ -1,0 +1,29 @@
+{{! What else may come in, where the remainder goes, what is awaited, and the presses this seat has. }}
+<div class="lootfoot">
+	{{#if edit}}
+	<p class="drop" data-accept="{{accepts.finds}}">{{localize 'MGT2.Loot.DropFind'}}</p>
+	<div class="rest">
+		<label class="lbl" for="{{rootId}}-remainder">{{localize 'MGT2.Loot.Remainder'}}</label>
+		<select class="f" id="{{rootId}}-remainder" data-field="remainder">
+			<option value="">{{localize 'MGT2.Loot.RemainderBody'}}</option>
+			{{#each stashes as |stash|}}<option value="{{stash.value}}"{{#if stash.selected}} selected{{/if}}>{{stash.label}}</option>{{/each}}
+		</select>
+	</div>
+	{{/if}}
+	<p class="said" role="status"></p>
+	<div class="csend">
+		<span class="why{{#if bad}} bad{{/if}}">{{why}}</span>
+		{{#if press.withdraw}}<button type="button" class="btn apply" id="{{rootId}}-withdraw" data-action="withdraw" {{disabled press.withdraw.dead}}>
+			{{~press.withdraw.label~}}
+		</button>{{/if}}
+		{{#if press.open}}<button type="button" class="btn hot apply" id="{{rootId}}-openToPlayers" data-action="openToPlayers" {{disabled press.open.dead}}>
+			{{~press.open.label~}}
+		</button>{{/if}}
+		{{#if press.ready}}<button type="button" class="btn hot apply" id="{{rootId}}-ready" data-action="ready" {{disabled press.ready.dead}}>
+			{{~press.ready.label~}}
+		</button>{{/if}}
+		{{#if press.validate}}<button type="button" class="btn hot apply" id="{{rootId}}-validate" data-action="validate" {{disabled press.validate.dead}}>
+			{{~press.validate.label~}}
+		</button>{{/if}}
+	</div>
+</div>

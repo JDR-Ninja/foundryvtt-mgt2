@@ -761,6 +761,7 @@ export class MGT2Helper {
         if ( !accept || !dragged?.uuid ) return false;
         let record = null;
         try { record = foundry.utils.fromUuidSync(dragged.uuid); } catch { return false; }
+        if ( dragged.type === "Token" ) record = record?.actor; // A token has no type of its own: the zone names its actor's.
         // A compendium entry answers with its index record, which carries the type and nothing else.
         return record?.type ? accept.split(/\s+/).includes(`${dragged.type}.${record.type}`) : false;
     }

@@ -1,0 +1,77 @@
+{{! The grid: a row per object, a column per Traveller, a cell for how many of it they take. Both scroll inside the window. }}
+<div class="lootscroll">
+	<table class="roster lootgrid">
+		<thead data-accept="{{accepts.roster}}">
+			<tr>
+				{{#if gm}}<th class="k"><input type="checkbox" id="{{rootId}}-offer-all" data-action="offerAll" aria-label="{{localize 'MGT2.Loot.OfferAll'}}"
+					data-tooltip-text="{{localize 'MGT2.Loot.OfferAll'}}"{{checked offeredAll}} {{disabled (not edit)}} /></th>{{/if}}
+				{{#if several}}<th class="src" aria-label="{{localize 'MGT2.Loot.Bodies'}}"></th>{{/if}}
+				<th class="what">{{localize 'MGT2.Loot.Object'}}</th>
+				<th class="num">{{localize 'MGT2.Items.Qty'}}</th>
+				<th class="num">{{localize 'MGT2.Actor.stash.Mass'}}</th>
+				{{#each roster as |one|}}
+				<th class="t{{#if one.mine}} me{{/if}}">{{> "systems/mgt2/templates/loot-face.html" p=one label=one.label person=one.actor reach=true
+					remove=@root.edit}}</th>
+				{{/each}}
+				{{#if edit}}<th class="t"><button type="button" class="slot" id="{{rootId}}-add-roster" data-action="addSelected" data-side="roster"
+					aria-label="{{localize 'MGT2.Loot.AddTraveller'}}" data-tooltip-text="{{localize 'MGT2.Loot.AddTravellerHint'}}">+</button></th>{{/if}}
+			</tr>
+		</thead>
+		<tbody>
+			{{#each lines as |line|}}
+			<tr data-line="{{line.id}}" class="{{#if line.kept}}kept{{/if}}{{#if line.gone}} gone{{/if}}{{#if line.fight}} fight{{/if}}">
+				{{#if @root.gm}}<td class="k"><input type="checkbox" id="{{@root.rootId}}-offer-{{line.id}}" data-action="offer"
+					aria-label="{{localize 'MGT2.Loot.Offer' name=line.name}}"{{checked (not line.kept)}} {{disabled (not @root.edit)}} /></td>{{/if}}
+				{{#if @root.several}}<td class="src">{{#if line.from}}{{> "systems/mgt2/templates/loot-face.html" p=line.from label=line.from.label size="sm"}}{{/if}}</td>{{/if}}
+				<td class="what"><span class="nm">{{line.name}}</span>
+					{{~#if line.fight}}<span class="clash">{{localize 'MGT2.Loot.Contested'}}{{#if @root.edit}}<button type="button" class="btn"
+						id="{{@root.rootId}}-roll-{{line.id}}" data-action="roll">{{localize 'MGT2.Loot.RollForIt'}}</button>{{/if}}</span>{{/if}}
+					{{~#if line.note}}<span class="from">{{localize line.note}}
+						{{~#if (and line.find @root.edit)}}<button type="button" class="x" data-action="removeFind"
+							aria-label="{{localize 'MGT2.Loot.Remove' name=line.name}}">&times;</button>{{/if}}</span>{{/if}}</td>
+				<td class="num">{{line.quantity}}</td>
+				<td class="num">{{#if line.mass}}{{line.mass}}{{else}}&mdash;{{/if}}</td>
+				{{#each line.cells as |cell|}}
+				<td class="t">{{#unless cell.hidden}}<button type="button" class="cell{{#if cell.n}} has{{/if}}" id="{{@root.rootId}}-cell-{{line.id}}-{{cell.key}}"
+					data-action="pick" data-actor="{{cell.actor}}" aria-label="{{cell.label}}" aria-pressed="{{#if cell.n}}true{{else}}false{{/if}}"
+					{{#if cell.hint}}data-tooltip-text="{{localize 'MGT2.Loot.RestHint'}}"{{/if}}
+					{{disabled cell.dead}}>{{#if cell.n}}{{#if cell.single}}<i class="fa-solid fa-check"></i>{{else}}{{cell.n}}{{/if}}{{else}}&middot;{{/if}}</button>{{/unless}}</td>
+				{{/each}}
+				{{#if @root.edit}}<td class="t"></td>{{/if}}
+			</tr>
+			{{else}}
+			<tr><td class="none" colspan="{{wide}}">{{localize 'MGT2.Loot.Empty'}}</td></tr>
+			{{/each}}
+		</tbody>
+		<tfoot>
+			<tr>
+				{{#if gm}}<td class="k"></td>{{/if}}
+				<td colspan="{{lead}}"><span class="sum"><label class="lbl" for="{{rootId}}-credits">{{localize 'MGT2.Loot.Credits'}}</label>
+					{{#if edit}}<input class="f n" type="number" min="0" step="1" id="{{rootId}}-credits" data-field="credits" value="{{sum}}" />
+					<button type="button" class="btn" id="{{rootId}}-even" data-action="evenShares">{{localize 'MGT2.CreditSplit.Even'}}</button>
+					{{else}}<b>Cr{{credits sum}}</b>{{/if}}</span></td>
+				{{#each roster as |one|}}
+				<td class="t">{{#if @root.edit}}<input class="f n" type="number" min="0" step="1" id="{{@root.rootId}}-share-{{one.key}}" data-field="share"
+					data-actor="{{one.actor}}" value="{{one.share}}" aria-label="{{localize 'MGT2.Loot.Share' name=one.label}}" />
+					{{else}}{{credits one.share}}{{/if}}</td>
+				{{/each}}
+				{{#if edit}}<td class="t"></td>{{/if}}
+			</tr>
+			<tr class="load">
+				{{#if gm}}<td class="k"></td>{{/if}}
+				<td colspan="{{lead}}"><span class="lbl">{{#if settled}}{{localize 'MGT2.Loot.LoadNow'}}{{else}}{{localize 'MGT2.Loot.LoadAfter'}}{{/if}}</span></td>
+				{{#each roster as |one|}}<td class="t{{#if one.heavy}} heavy{{/if}}">{{one.load}}</td>{{/each}}
+				{{#if edit}}<td class="t"></td>{{/if}}
+			</tr>
+			{{#if choosing}}
+			<tr class="ready">
+				{{#if gm}}<td class="k"></td>{{/if}}
+				<td colspan="{{lead}}"><span class="lbl">{{localize 'MGT2.Loot.ReadyRow'}}</span></td>
+				{{#each roster as |one|}}<td class="t {{one.at}}"><span role="img" aria-label="{{one.said}}" data-tooltip-text="{{one.said}}">
+					{{~#if (eq one.at "Yes")}}&#10003;{{else}}{{#if (eq one.at "No")}}&hellip;{{else}}&mdash;{{/if}}{{/if~}}</span></td>{{/each}}
+				{{#if edit}}<td class="t"></td>{{/if}}
+			</tr>
+			{{/if}}
+		</tfoot>
+	</table>
+</div>

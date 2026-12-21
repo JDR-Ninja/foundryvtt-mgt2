@@ -1,0 +1,39 @@
+{{! Fitted augments. `load` prints what a host runs against its Processing.
+    `fold`: an empty block and the `+` show in edit mode only. }}
+<div class="block{{#if fold}}{{#unless augments.length}} edit-only{{/unless}}{{/if}}">
+	<div class="sect">
+		<h3>{{localize 'MGT2.Actor.Augments'}}</h3>
+		<span class="count">{{augments.length}}</span>
+		{{#unless readonly}}<a class="add{{#if fold}} edit-only{{/if}}" data-action="itemCreate" data-type-item="equipment" data-subtype="augment" data-create-name="{{localize 'MGT2.Actor.NewAugment'}}" data-tooltip="{{localize 'MGT2.Actor.AddAugment'}}"><i class="fa-solid fa-plus"></i></a>{{/unless}}
+	</div>
+	{{#if augments.length}}
+	<table class="rows">
+		<thead>
+			<tr>
+				<th>{{localize 'MGT2.Items.Name'}}</th>
+				<th>{{localize 'MGT2.Items.Improvement'}}</th>
+				<th></th>
+			</tr>
+		</thead>
+		<tbody>
+			{{! A wafer jack is an implant that is also a computer, so a hosting augment keeps its
+			    row here: it accepts a software drop and prints what is loaded against its Processing. }}
+			{{#each augments as |augment|}}
+			<tr class="drag-item-list{{#if augment.hostsSoftware}} drop-item-list{{/if}}" data-item-id="{{augment._id}}">
+				<td>{{augment.name}}</td>
+				<td>{{augment.system.augment.improvement}}
+					{{#if ../load}}{{> systems/mgt2/templates/actors/parts/host-badge.html host=augment}}{{/if}}
+				</td>
+				{{> systems/mgt2/templates/actors/parts/row-controls.html canEquip=augment.canEquip toggle=augment.toggleClass store=../store readonly=../readonly edit="MGT2.Actor.EditAugment" del="MGT2.Actor.DeleteAugment"}}
+			</tr>
+			{{#each augment.subItems as |subItem|}}
+			{{> systems/mgt2/templates/actors/parts/host-software.html sub=subItem cols=2 readonly=../../readonly}}
+			{{/each}}
+			{{/each}}
+		</tbody>
+	</table>
+	{{/if}}
+	{{#each augmentLimits as |limit|}}
+	<p class="hint bad">{{localize limit.label names=limit.names}}</p>
+	{{/each}}
+</div>

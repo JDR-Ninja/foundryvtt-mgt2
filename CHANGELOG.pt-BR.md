@@ -8,6 +8,45 @@
 
 ---
 
+## [0.2.19]
+
+### Novidades
+
+* **Inventário dos PNJ**: a ficha de PNJ ganha uma aba *Inventário* para o equipamento que não serve em
+  combate: equipamento, consumíveis, computadores e seus programas, aumentos, contêineres e seu conteúdo.
+* **Saque**: o árbitro abre uma janela de saque pelas ferramentas de token, pela ficha de um PNJ ou pelo
+  diretório de atores, solta nela os corpos e os Viajantes que dividem, e então atribui cada objeto ou
+  deixa os jogadores escolherem por um cartão de chat. Um objeto em disputa é decidido pelo árbitro ou
+  por 2D; os créditos são divididos; o que ninguém pega fica no corpo ou vai para uma reserva. Uma só
+  validação move tudo, e uma divisão interrompida pode ser concluída ou interrompida.
+* **Perícias**: o bloco Perícias é editado linha a linha: um nível digitado no lugar, uma perícia
+  adicionada ou removida sem sair da ficha.
+* **Grupos de perícias**: um novo item *Skill group* lista perícias com seus níveis. Solto em um
+  Viajante, um PNJ ou um robô, eleva cada perícia pelo menos ao seu nível (dentro dos tetos de criação
+  durante a criação) e diz o que adicionou, o que já existia e o que limitou. Um PNJ pode preencher suas
+  perícias a partir de um grupo, e o pacote que fecha a criação pode ser escolhido a partir de um.
+* **Visões de perícias**: o bloco Perícias mostra as possuídas, todas (as não possuídas em cinza, roladas
+  sem perícia) ou as de combate (as marcadas para o combate); uma opção passa a ficha para a visão de
+  combate enquanto o personagem está no combate ativo.
+* **Nomes das perícias**: cada perícia e especialidade tem um nome em cada um dos quatro idiomas; uma
+  perícia digitada ou importada em qualquer um deles é reconhecida e mostrada no seu.
+
+### Correções
+
+* **Computadores trancados**: um jogador não vê mais um computador trancado nem seus programas na ficha
+  de um Viajante ou de um PNJ, nem seu nome na lista de computadores de um programa.
+* **Programas**: um programa cujo computador está guardado em um contêiner aparece sob esse computador.
+* **Carga**: uma criatura, ou um PNJ sem FOR e sem RES, nunca fica sobrecarregado.
+* **Fichas de PNJ**: só quem pode editar a ficha pode arrastar suas linhas.
+* **Janela de rolagem**: um modificador ligado à distância (uma mira laser montada, os traços de
+  distância) não fica mais marcado em qualquer distância, uma regressão da 0.2.18.
+* **Rolagens sem perícia**: mantêm o nome da perícia: Medicina sem perícia dá primeiros socorros, Corpo a
+  Corpo sem perícia permite agarrar.
+* **Criação**: uma escolha de pacote no nível 1 pede sua especialidade; uma escolha que elevou uma
+  perícia já possuída não volta mais à reserva ao fim da criação.
+* **Veículos**: recusam uma perícia simples; as fichas de Viajante, PNJ e robô avisam quando se solta um
+  tipo de item que elas não aceitam.
+
 ## [0.2.18]
 
 **Verificado no Foundry VTT 14.371.**

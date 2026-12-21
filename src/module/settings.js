@@ -5,6 +5,7 @@ import { CHAIN_INTO_SETTING, refreshChainInto } from "./chatHelper.js";
 import { MGT2 } from "./config.js";
 import { applyGuideButton } from "./guide.js";
 import { MGT2Helper } from "./helper.js";
+import { LEDGER_SETTING } from "./loot-share.js";
 import { lowEffects, wirePointerLight } from "./motion.js";
 import { PACKS_SETTING, WorldPacksMenu } from "./packs.js";
 import { PURCHASE_MODES } from "./purchase.js";
@@ -372,6 +373,14 @@ export const registerSettings = function () {
         config: false,
         type: String,
         default: ""
+    });
+
+    // Not user-facing: what a referee's browser knows of a split and its message does not say.
+    game.settings.register("mgt2", LEDGER_SETTING, {
+        scope: "client",
+        config: false,
+        type: Object,
+        default: {}
     });
 
     // Per person and not per table: whether someone still needs the help is not the referee's

@@ -1,0 +1,21 @@
+{{! The split while the players choose. Rendered per client off the message, which holds nothing kept back. }}
+<div class="mgt2 card lootcard">
+	<div class="chd">
+		<div class="what">
+			<h4>{{localize 'MGT2.Loot.Card.Open'}}</h4>
+			<span class="tgt">{{objects}}</span>
+		</div>
+	</div>
+	{{#if bodies.length}}<div class="faces">
+		{{#each bodies as |body|}}{{> "systems/mgt2/templates/loot-face.html" p=body label=body.label size="sm"}}{{/each}}
+		{{#if sum}}<i class="cr">Cr{{credits sum}}</i>{{/if}}
+	</div>{{/if}}
+	{{#each roster as |one|}}
+	<div class="share">
+		{{> "systems/mgt2/templates/loot-face.html" p=one label=one.label size="md"}}
+		<span class="took"><b>{{one.name}}</b>{{one.said}}</span>
+	</div>
+	{{/each}}
+	<p class="rest">{{at}}</p>
+	{{#if button}}<div class="cbtns"><button type="button" data-action="openLoot">{{button}}</button></div>{{/if}}
+</div>

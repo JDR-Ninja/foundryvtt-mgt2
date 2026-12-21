@@ -1,0 +1,62 @@
+{{! What the NPC carries and does not fight with. The weapons and armour to hand stay on the Sheet tab. }}
+<section class="tab mgt2-panel{{#if tabs.gear.active}} active{{/if}}" data-group="npc" data-tab="gear">
+	{{> systems/mgt2/templates/actors/parts/gear-equipment.html fold=true readonly=gear.readonly}}
+
+	{{> systems/mgt2/templates/actors/parts/gear-items.html items=gear.carried fold=true readonly=gear.readonly}}
+
+	{{! No `load`: only a Traveller's programs are reckoned against their host. }}
+	{{> systems/mgt2/templates/actors/parts/gear-computers.html fold=true drag=true readonly=gear.readonly}}
+
+	{{> systems/mgt2/templates/actors/parts/gear-softwares.html softwares=gear.programs readonly=gear.readonly}}
+
+	{{> systems/mgt2/templates/actors/parts/gear-augments.html fold=true readonly=gear.readonly}}
+
+	<div class="block{{#unless (or gear.stored.length withheldCases.length)}} edit-only{{/unless}}">
+		<div class="sect">
+			<h3>{{localize 'MGT2.Items.Containers'}}</h3>
+			<span class="count">{{gear.boxes}}</span>
+			{{#unless gear.readonly}}<a class="add edit-only" data-action="itemCreate" data-type-item="container" data-create-name="{{localize 'MGT2.Actor.NewContainer'}}" data-tooltip="{{localize 'MGT2.Actor.NewContainer'}}"><i class="fa-solid fa-plus"></i></a>{{/unless}}
+		</div>
+		{{#if gear.stored.length}}
+		<table class="rows">
+			<thead>
+				<tr>
+					<th>{{localize 'MGT2.Items.Name'}}</th>
+					<th class="c">{{localize 'MGT2.Items.Qty'}}</th>
+					<th class="r">{{localize 'MGT2.Items.Weight'}}</th>
+					<th></th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each gear.stored as |row|}}
+				{{#if row.program}}
+				{{> systems/mgt2/templates/actors/parts/host-software.html sub=row cols=3 depth=row.depth readonly=../gear.readonly}}
+				{{else}}
+				<tr class="drag-item-list{{#if row.box}} drop-item-list box{{/if}}" data-item-id="{{row._id}}">
+					<td style="--depth: {{row.depth}}">{{row.name}}{{#if row.locked}}<span class="lockpill shut"><i class="fa-solid fa-lock"></i><span>{{localize 'MGT2.Items.Locked'}}</span></span>{{/if}}{{#if row.carried}}<span class="sub">{{localize 'MGT2.Items.OnHand'}}</span>{{/if}}{{#if row.orphan}}<span class="sub">{{row.containerName}}</span>{{/if}}{{#if row.fitted}}<span class="sub fitted" data-tooltip="{{localize 'MGT2.Items.Fitted'}}">{{#each row.fitted as |fit|}}{{#unless @first}} · {{/unless}}<a data-action="itemEdit" data-item-id="{{fit._id}}">{{fit.name}}</a>{{/each}}</span>{{/if}}</td>
+					<td class="c num">{{row.system.quantity}}</td>
+					<td class="r num">{{row.weight}}</td>
+					{{> systems/mgt2/templates/actors/parts/row-controls.html unstore=row.unstore readonly=../gear.readonly edit="MGT2.Actor.EditItem" del="MGT2.Actor.DeleteItem"}}
+				</tr>
+				{{/if}}
+				{{/each}}
+			</tbody>
+		</table>
+		{{/if}}
+		{{#each withheldCases as |held|}}
+		{{> systems/mgt2/templates/actors/parts/withheld-case.html held=held named=true}}
+		{{/each}}
+	</div>
+
+	{{#unless gear.count}}
+	<p class="hint">{{localize 'MGT2.Actor.npc.InventoryEmpty'}}</p>
+	{{/unless}}
+
+	{{#if (or gear.count gear.weight)}}
+	<div class="mgt2-encumbrance">
+		<span class="lbl">{{localize 'MGT2.Actor.TotalWeight'}}</span>
+		<span class="total">{{weightText gear.weight}}{{#if gear.limit}} / {{gear.limit}}{{/if}}</span>
+		{{#if system.states.encumbrance}}<span class="flag" data-tooltip="{{localize 'MGT2.Actor.EncumbranceHint'}}">{{localize 'MGT2.Actor.EncumbranceFlag'}}</span>{{/if}}
+	</div>
+	{{/if}}
+</section>

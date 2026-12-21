@@ -4,6 +4,8 @@ import { renderRollCard } from "./checks.js";
 import { Rules } from "./rules.js";
 import { MGT2 } from "./config.js";
 import { MGT2Helper } from "./helper.js";
+import { LootScreen } from "./loot.js";
+import { LOOT } from "./loot-share.js";
 import { injectAskTheSame, REQUEST, setupRequestCard } from "./request.js";
 import { injectAskedStrip } from "./request-answer.js";
 import { armChain } from "./roll-prompt.js";
@@ -54,6 +56,10 @@ export class ChatHelper {
         // whole `li` — so it takes the branch before anything reaches for a `.card` inside it.
         if (message.type === REQUEST) {
             return setupRequestCard(message, html);
+        }
+        if (message.type === LOOT) {
+            html.querySelector('[data-action="openLoot"]')?.addEventListener("click", () => LootScreen.follow(message));
+            return;
         }
         // The third door onto the Docket, and — on a check that answered one — the strip naming the
         // request it came from.

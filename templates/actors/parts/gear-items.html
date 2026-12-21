@@ -1,0 +1,39 @@
+{{! Loot, drugs, rounds and whatever else has no table of its own.
+    `fold`: an empty block and the `+` show in edit mode only. }}
+<div class="block{{#if fold}}{{#unless items.length}} edit-only{{/unless}}{{/if}}">
+	<div class="sect">
+		<h3>{{localize 'MGT2.Items.Items'}}</h3>
+		<span class="count">{{items.length}}</span>
+		{{#unless readonly}}<a class="add{{#if fold}} edit-only{{/if}}" data-action="itemCreate" data-type-item="item" data-create-name="{{localize 'MGT2.Actor.NewItem'}}" data-tooltip="{{localize 'MGT2.Actor.AddItem'}}"><i class="fa-solid fa-plus"></i></a>{{/unless}}
+	</div>
+	{{#if items.length}}
+	<table class="rows">
+		<thead>
+			<tr>
+				<th>{{localize 'MGT2.Items.Name'}}</th>
+				<th class="c">{{localize 'MGT2.Items.Qty'}}</th>
+				<th class="r">{{localize 'MGT2.Items.Weight'}}</th>
+				<th></th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each items as |item|}}
+			<tr class="{{#if (eq item.type "container")}}drop-item-list{{else}}drag-item-list{{/if}}" data-item-id="{{item._id}}">
+				<td>{{item.name}}</td>
+				<td class="c num">{{item.system.quantity}}</td>
+				<td class="r num">{{item.weight}}</td>
+				{{> systems/mgt2/templates/actors/parts/row-controls.html store=../store readonly=../readonly edit="MGT2.Actor.EditItem" del="MGT2.Actor.DeleteItem"}}
+			</tr>
+			{{#each item.subItems as |subItem|}}
+			<tr class="drag-item-list" data-item-id="{{subItem._id}}">
+				<td>{{subItem.name}}<span class="sub">{{../item.name}}</span></td>
+				<td class="c num">{{subItem.system.quantity}}</td>
+				<td class="r num">{{subItem.weight}}</td>
+				{{> systems/mgt2/templates/actors/parts/row-controls.html unstore=true edit="MGT2.Actor.EditItem" del="MGT2.Actor.DeleteItem"}}
+			</tr>
+			{{/each}}
+			{{/each}}
+		</tbody>
+	</table>
+	{{/if}}
+</div>

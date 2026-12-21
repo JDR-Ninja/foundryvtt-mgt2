@@ -199,25 +199,29 @@ export class RequestMessageData extends foundry.abstract.TypeDataModel {
     }
 
     /** @inheritdoc */
-    async renderHTML({ canDelete, canClose = false, ...rest } = {}) {
-        const message = this.parent;
+    async renderHTML(options = {}) {
         const content = await foundry.applications.handlebars.renderTemplate(CARD, cardContext(this));
-        const html = await foundry.applications.handlebars.renderTemplate(CONFIG.ChatMessage.template, {
-            ...rest,
-            canDelete: canDelete ?? game.user.isGM,
-            canClose,
-            // `system.flavor` is the referee's reason and belongs in the card body; the core
-            // `flavor` this template prints in the head is an HTMLField and stays empty.
-            message: { _id: message.id, timestamp: message.timestamp, flavor: message.flavor, content },
-            user: game.user,
-            author: message.author,
-            alias: message.alias,
-            cssClass: message.whisper.length ? "whisper" : "",
-            isWhisper: message.whisper.length,
-            whisperTo: message.whisper.map(id => game.users.get(id)?.name).filterJoin(", ")
-        });
-        return foundry.utils.parseHTML(html);
+        return frameCard(this.parent, content, options);
     }
+}
+
+/** A card built per client, in the frame core gives every message. @returns {Promise<HTMLElement>} */
+export async function frameCard(message, content, { canDelete, canClose = false, ...rest } = {}) {
+    const html = await foundry.applications.handlebars.renderTemplate(CONFIG.ChatMessage.template, {
+        ...rest,
+        canDelete: canDelete ?? game.user.isGM,
+        canClose,
+        // `system.flavor` is the referee's reason and belongs in the card body; the core
+        // `flavor` this template prints in the head is an HTMLField and stays empty.
+        message: { _id: message.id, timestamp: message.timestamp, flavor: message.flavor, content },
+        user: game.user,
+        author: message.author,
+        alias: message.alias,
+        cssClass: message.whisper.length ? "whisper" : "",
+        isWhisper: message.whisper.length,
+        whisperTo: message.whisper.map(id => game.users.get(id)?.name).filterJoin(", ")
+    });
+    return foundry.utils.parseHTML(html);
 }
 
 /**

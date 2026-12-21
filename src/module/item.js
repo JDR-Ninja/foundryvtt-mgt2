@@ -6,9 +6,11 @@ export const MAX_CONTAINER_DEPTH = 5;
 /**
  * Creation data for an item, what it holds and what is fitted to it, re-keyed: `keepId: true` keeps the new ids.
  * @param {string} [containerId]   The container it lands in, blank for loose; `fittedTo` the weapon instead
+ * @param {Set<string>} [moved]    For a move: the programs a host runs come too, and it is filled with every id copied
  * @returns {Promise<object[]>}    The head of the list is the item itself
  */
-export async function copyItemWithContents(item, containerId = "", depth = 0, fittedTo = "") {
+export async function copyItemWithContents(item, containerId = "", depth = 0, fittedTo = "", moved = null) {
+  moved?.add(item.id);
   const data = item.toObject();
   data._id = foundry.utils.randomID();
   delete data.id;
@@ -22,14 +24,26 @@ export async function copyItemWithContents(item, containerId = "", depth = 0, fi
   if (item.type === "container") foundry.utils.setProperty(data, "system.onHand", !containerId);
 
   const created = [data];
-  if ((item.type === "container") && (depth < MAX_CONTAINER_DEPTH)) {
+  // A copy stops at the depth read as a mistake; a move leaves nothing behind, and `moved` ends a cycle.
+  const deeper = moved || (depth < MAX_CONTAINER_DEPTH);
+  if ((item.type === "container") && deeper) {
     for (const child of await item.getContents()) {
-      created.push(...await copyItemWithContents(child, data._id, depth + 1));
+      if (moved && (moved.has(child.id) || child.softwareHost || child.fittedHost)) continue;
+      created.push(...await copyItemWithContents(child, data._id, depth + 1, "", moved));
     }
   }
-  if (depth < MAX_CONTAINER_DEPTH) {
+  if (deeper) {
     for (const child of await item.getFitted()) {
-      created.push(...await copyItemWithContents(child, "", depth + 1, data._id));
+      if (moved?.has(child.id)) continue;
+      created.push(...await copyItemWithContents(child, "", depth + 1, data._id, moved));
+    }
+  }
+  if (moved) {
+    for (const child of await item.getPrograms()) {
+      if (moved.has(child.id)) continue;
+      const [program] = await copyItemWithContents(child, "", depth + 1, "", moved);
+      program.system.software.computerId = data._id;
+      created.push(program);
     }
   }
   return created;
@@ -207,6 +221,22 @@ export class TravellerItem extends Item {
     const index = await pack?.getIndex({ fields: ["system.fittedTo"] });
     const ids = (index ?? []).filter(entry => (entry._id !== this.id) && (entry.system?.fittedTo === this.id))
       .map(entry => entry._id);
+    return ids.length ? pack.getDocuments({ _id__in: ids }) : [];
+  }
+
+  /** What a program is loaded on, or null where the id names nothing beside it. @type {TravellerItem|null} */
+  get softwareHost() {
+    const host = this.siblings?.get(this.system.software?.computerId) ?? null;
+    return (host === this) ? null : host;
+  }
+
+  /** The programs loaded on this, read off a pack through its index. */
+  async getPrograms() {
+    const loaded = entry => (entry._id !== this.id) && (entry.system?.software?.computerId === this.id);
+    if (!this.pack) return this.siblings?.filter(loaded) ?? [];
+    const pack = game.packs.get(this.pack);
+    const index = await pack?.getIndex({ fields: ["system.software.computerId"] });
+    const ids = (index ?? []).filter(loaded).map(entry => entry._id);
     return ids.length ? pack.getDocuments({ _id__in: ids }) : [];
   }
 

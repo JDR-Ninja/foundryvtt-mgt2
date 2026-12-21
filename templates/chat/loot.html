@@ -1,0 +1,24 @@
+{{! The ground is the log's. What each Traveller left with; nothing here was kept back, and a locked case is its name alone. }}
+<div class="mgt2 card lootcard">
+	<div class="chd">
+		<div class="what">
+			<h4>{{title}}</h4>
+			{{#if total}}<span class="tgt">Cr{{total}}</span>{{/if}}
+		</div>
+	</div>
+	{{#if bodies.length}}<div class="faces">
+		{{#each bodies as |body|}}{{> "systems/mgt2/templates/loot-face.html" p=body label=body.label size="sm"}}{{/each}}
+	</div>{{/if}}
+	{{#each rows as |row|}}
+	<div class="share">
+		{{> "systems/mgt2/templates/loot-face.html" p=row label=row.label size="md"}}
+		<span class="took"><b>{{row.name}}</b>{{#if row.items}}{{row.items}}{{else}}&mdash;{{/if}}</span>
+		{{#if row.money}}<i class="cr">Cr{{row.money}}</i>{{/if}}
+	</div>
+	{{/each}}
+	{{#if rolls.length}}<div class="rolled">
+		<span class="lbl">{{localize 'MGT2.Loot.RolledFor'}}</span>
+		{{#each rolls as |roll|}}<p><b>{{roll.name}}</b> {{roll.said}}</p>{{/each}}
+	</div>{{/if}}
+	<p class="rest">{{left}}</p>
+</div>

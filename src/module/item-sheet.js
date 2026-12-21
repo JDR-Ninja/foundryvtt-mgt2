@@ -450,7 +450,8 @@ export class TravellerItemSheet extends GuideButtonMixin(SheetModeMixin(Handleba
         .concat(actor.getContainers()
         .filter(c => (c.id !== item.id) && !c.containerChain.some(p => p.id === item.id)
           && (game.user.isGM || !c.isLocked || (c.id === item.system.container?.id)))) : null,
-      computers: actor ? [{ name: "", _id: "" }].concat(actor.getComputers()) : null,
+      computers: actor ? [{ name: "", _id: "" }].concat(actor.getComputers()
+        .filter(c => game.user.isGM || !c.isLocked || (c.id === item.system.software?.computerId))) : null,
       // The owner's weapons; a player is offered none inside a lock but the one already fitted to.
       fitted: Boolean(item.fittedHost),
       secondary: (item.type === "weapon") && Boolean(item.fittedHost),

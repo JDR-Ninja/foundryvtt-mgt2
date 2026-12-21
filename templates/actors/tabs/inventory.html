@@ -107,176 +107,15 @@
 			{{/if}}
 		</div>
 
-		<div class="block">
-			<div class="sect">
-				<h3>{{localize 'MGT2.Actor.Augments'}}</h3>
-				<span class="count">{{augments.length}}</span>
-				<a class="add" data-action="itemCreate" data-type-item="equipment" data-subtype="augment" data-create-name="{{localize 'MGT2.Actor.NewAugment'}}" data-tooltip="{{localize 'MGT2.Actor.AddAugment'}}"><i class="fa-solid fa-plus"></i></a>
-			</div>
-			{{#if augments.length}}
-			<table class="rows">
-				<thead>
-					<tr>
-						<th>{{localize 'MGT2.Items.Name'}}</th>
-						<th>{{localize 'MGT2.Items.Improvement'}}</th>
-						<th></th>
-					</tr>
-				</thead>
-				<tbody>
-					{{! A wafer jack is an implant that is also a computer, so a hosting augment keeps its
-					    row here: it accepts a software drop and prints what is loaded against its Processing. }}
-					{{#each augments as |augment|}}
-					<tr class="drag-item-list{{#if augment.hostsSoftware}} drop-item-list{{/if}}" data-item-id="{{augment._id}}">
-						<td>{{augment.name}}</td>
-						<td>{{augment.system.augment.improvement}}
-							{{> systems/mgt2/templates/actors/parts/host-badge.html host=augment}}
-						</td>
-						{{> systems/mgt2/templates/actors/parts/row-controls.html canEquip=augment.canEquip toggle=augment.toggleClass store=true edit="MGT2.Actor.EditAugment" del="MGT2.Actor.DeleteAugment"}}
-					</tr>
-					{{#each augment.subItems as |subItem|}}
-					{{> systems/mgt2/templates/actors/parts/host-software.html sub=subItem cols=2}}
-					{{/each}}
-					{{/each}}
-				</tbody>
-			</table>
-			{{/if}}
-			{{#each augmentLimits as |limit|}}
-			<p class="hint bad">{{localize limit.label names=limit.names}}</p>
-			{{/each}}
-		</div>
+		{{> systems/mgt2/templates/actors/parts/gear-augments.html store=true load=true}}
 
-		<div class="block">
-			<div class="sect">
-				<h3>{{localize 'MGT2.Items.Computers'}}</h3>
-				<span class="count">{{computers.length}}</span>
-				<a class="add" data-action="itemCreate" data-type-item="computer" data-create-name="{{localize 'MGT2.Actor.NewComputer'}}" data-tooltip="{{localize 'MGT2.Actor.AddComputer'}}"><i class="fa-solid fa-plus"></i></a>
-			</div>
-			{{#if computers.length}}
-			<table class="rows">
-				<thead>
-					<tr>
-						<th>{{localize 'MGT2.Items.Computer'}}</th>
-						<th class="c">{{localize 'MGT2.Items.Processing'}}</th>
-						<th class="r">{{localize 'MGT2.Items.Weight'}}</th>
-						<th></th>
-					</tr>
-				</thead>
-				<tbody>
-					{{#each computers as |computer|}}
-					<tr class="drop-item-list" data-item-id="{{computer._id}}">
-						<td>
-							<button type="button" class="roll" data-action="roll" data-roll="item" data-item-id="{{computer._id}}">{{computer.name}}</button>
-							{{#if computer.subInfo}}<span class="sub">{{computer.subInfo}}</span>{{/if}}
-						</td>
-						<td class="c num {{computer.overloadClass}}">{{computer.system.processingUsed}}/{{computer.system.processingCap}}{{#if computer.system.overload}} <i class="fa-solid fa-triangle-exclamation" data-tooltip="{{localize 'MGT2.Items.Overload'}}"></i>{{/if}}{{#if computer.system.overCrowded}} <i class="fa-solid fa-layer-group" data-tooltip="{{localize 'MGT2.Items.OverCrowded'}}"></i>{{/if}}{{#if computer.system.blockedSoftware}} <i class="fa-solid fa-ban computer-overload" data-tooltip="{{localize 'MGT2.Items.BlockedSoftware' count=computer.system.blockedSoftware}}"></i>{{/if}}</td>
-						<td class="r num">{{computer.weight}}</td>
-						{{> systems/mgt2/templates/actors/parts/row-controls.html canEquip=computer.canEquip toggle=computer.toggleClass store=true edit="MGT2.Actor.EditComputer" del="MGT2.Actor.DeleteComputer"}}
-					</tr>
-					{{#each computer.subItems as |subItem|}}
-					<tr class="drag-item-list" data-item-id="{{subItem._id}}">
-						<td><i class="fa-brands fa-usb"></i> {{subItem.name}}</td>
-						<td class="c num"{{#if subItem.system.software.downgraded}} data-tooltip="{{localize 'MGT2.Items.SoftwareDowngraded'}}"{{/if}}>{{#if subItem.system.software.downgraded}}{{subItem.system.software.bandwidthRun}}/{{/if}}{{subItem.system.software.bandwidth}}{{#if subItem.system.software.tlBlocked}} <i class="fa-solid fa-ban computer-overload" data-tooltip="{{localize 'MGT2.Items.SoftwareBlocked'}}"></i>{{/if}}</td>
-						<td class="r num"></td>
-						{{> systems/mgt2/templates/actors/parts/row-controls.html eject=true edit="MGT2.Actor.EditSoftware"}}
-					</tr>
-					{{/each}}
-					{{/each}}
-				</tbody>
-			</table>
-			{{/if}}
-		</div>
+		{{> systems/mgt2/templates/actors/parts/gear-computers.html store=true load=true}}
 
-		{{#if softwares}}
-		<div class="block">
-			<div class="sect">
-				<h3>{{localize 'MGT2.Items.Softwares'}}</h3>
-				<span class="count">{{softwares.length}}</span>
-			</div>
-			<ul class="softwares">
-				{{#each softwares as |software|}}
-				<li class="drag-item-list" data-item-id="{{software._id}}">{{software.display}}
-					<a data-action="itemEdit" data-tooltip="{{localize 'MGT2.Actor.EditSoftware'}}"><i class="fas fa-edit"></i></a>
-					<a data-action="itemDelete" data-tooltip="{{localize 'MGT2.Actor.DeleteSoftware'}}"><i class="fas fa-trash"></i></a>
-				</li>
-				{{/each}}
-			</ul>
-		</div>
-		{{/if}}
+		{{> systems/mgt2/templates/actors/parts/gear-softwares.html}}
 
-		<div class="block">
-			<div class="sect">
-				<h3>{{localize 'MGT2.Items.Equipments'}}</h3>
-				<span class="count">{{equipments.length}}</span>
-				<a class="add" data-action="itemCreate" data-type-item="equipment" data-create-name="{{localize 'MGT2.Actor.NewEquipment'}}" data-tooltip="{{localize 'MGT2.Actor.AddEquipment'}}"><i class="fa-solid fa-plus"></i></a>
-			</div>
-			{{#if equipments.length}}
-			<table class="rows">
-				<thead>
-					<tr>
-						<th>{{localize 'MGT2.Items.Equipment'}}</th>
-						<th class="c">{{localize 'MGT2.Items.Qty'}}</th>
-						<th class="r">{{localize 'MGT2.Items.Weight'}}</th>
-						<th></th>
-					</tr>
-				</thead>
-				<tbody>
-					{{! CSC p.64 rates every transceiver from TL10 up, so carried gear takes a software
-					    drop and prints its load exactly as a computer or a suit does. }}
-					{{#each equipments as |equipment|}}
-					<tr class="drag-item-list{{#if equipment.hostsSoftware}} drop-item-list{{/if}}" data-item-id="{{equipment._id}}">
-						<td>{{equipment.name}}
-							{{> systems/mgt2/templates/actors/parts/host-badge.html host=equipment}}
-						</td>
-						<td class="c num">{{equipment.system.quantity}}</td>
-						<td class="r num">{{equipment.weight}}</td>
-						{{> systems/mgt2/templates/actors/parts/row-controls.html canEquip=equipment.canEquip toggle=equipment.toggleClass store=true edit="MGT2.Actor.EditEquipment" del="MGT2.Actor.DeleteEquipment"}}
-					</tr>
-					{{#each equipment.subItems as |subItem|}}
-					{{> systems/mgt2/templates/actors/parts/host-software.html sub=subItem cols=3}}
-					{{/each}}
-					{{/each}}
-				</tbody>
-			</table>
-			{{/if}}
-		</div>
+		{{> systems/mgt2/templates/actors/parts/gear-equipment.html store=true load=true}}
 
-		<div class="block">
-			<div class="sect">
-				<h3>{{localize 'MGT2.Items.Items'}}</h3>
-				<span class="count">{{items.length}}</span>
-				<a class="add" data-action="itemCreate" data-type-item="item" data-create-name="{{localize 'MGT2.Actor.NewItem'}}" data-tooltip="{{localize 'MGT2.Actor.AddItem'}}"><i class="fa-solid fa-plus"></i></a>
-			</div>
-			{{#if items.length}}
-			<table class="rows">
-				<thead>
-					<tr>
-						<th>{{localize 'MGT2.Items.Name'}}</th>
-						<th class="c">{{localize 'MGT2.Items.Qty'}}</th>
-						<th class="r">{{localize 'MGT2.Items.Weight'}}</th>
-						<th></th>
-					</tr>
-				</thead>
-				<tbody>
-					{{#each items as |item|}}
-					<tr class="{{#if (eq item.type "container")}}drop-item-list{{else}}drag-item-list{{/if}}" data-item-id="{{item._id}}">
-						<td>{{item.name}}</td>
-						<td class="c num">{{item.system.quantity}}</td>
-						<td class="r num">{{item.weight}}</td>
-						{{> systems/mgt2/templates/actors/parts/row-controls.html store=true edit="MGT2.Actor.EditItem" del="MGT2.Actor.DeleteItem"}}
-					</tr>
-					{{#each item.subItems as |subItem|}}
-					<tr class="drag-item-list" data-item-id="{{subItem._id}}">
-						<td>{{subItem.name}}<span class="sub">{{../item.name}}</span></td>
-						<td class="c num">{{subItem.system.quantity}}</td>
-						<td class="r num">{{subItem.weight}}</td>
-						{{> systems/mgt2/templates/actors/parts/row-controls.html unstore=true edit="MGT2.Actor.EditItem" del="MGT2.Actor.DeleteItem"}}
-					</tr>
-					{{/each}}
-					{{/each}}
-				</tbody>
-			</table>
-			{{/if}}
-		</div>
+		{{> systems/mgt2/templates/actors/parts/gear-items.html store=true}}
 	</div>
 
 	<div class="tab mgt2-panel{{#if tabs.inventory.storage.active}} active{{/if}}" data-group="inventory" data-tab="storage">
@@ -343,18 +182,18 @@
 						<td class="r num">{{containerItem.weight}}</td>
 						{{> systems/mgt2/templates/actors/parts/row-controls.html unstore=true edit="MGT2.Actor.EditItem" del="MGT2.Actor.DeleteItem"}}
 					</tr>
+					{{#if containerItem.hostsSoftware}}{{#each containerItem.subItems as |subItem|}}
+					{{> systems/mgt2/templates/actors/parts/host-software.html sub=subItem cols=(ifThen @root.containerShowAll 4 3)}}
+					{{/each}}{{/if}}
+					{{#each containerItem.fitted as |fit|}}{{#each fit.subItems as |subItem|}}
+					{{> systems/mgt2/templates/actors/parts/host-software.html sub=subItem cols=(ifThen @root.containerShowAll 4 3)}}
+					{{/each}}{{/each}}
 					{{/each}}
 				</tbody>
 			</table>
 			{{/if}}
 			{{#each withheldCases as |held|}}
-			<div class="withheld{{#if ../containerShowAll}} named{{/if}}">
-				<span class="ic"><i class="fa-solid fa-lock"></i></span>
-				<span class="lbl">{{#if ../containerShowAll}}<b>{{held.name}}</b>{{/if}}{{localize 'MGT2.Actor.stash.Withheld'}}</span>
-				{{#if (and ../containerShowAll held.mass)}}<span class="kg">{{weightText held.mass}}</span>{{/if}}
-				{{#if held.said}}<p class="said">{{held.said}}</p>{{/if}}
-				<p class="why">{{localize 'MGT2.Errors.LockedContainer'}}</p>
-			</div>
+			{{> systems/mgt2/templates/actors/parts/withheld-case.html held=held named=../containerShowAll}}
 			{{/each}}
 		</div>
 		<div class="mgt2-encumbrance">

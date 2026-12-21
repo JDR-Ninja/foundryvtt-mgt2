@@ -1,0 +1,16 @@
+{{! Who will choose: the referee for everyone, or the players from their own screens. }}
+<div class="lootbodies lootwho"{{#unless (and gm open)}} hidden{{/unless}}>
+	{{#if (and gm open)}}
+	<span class="lbl" id="{{rootId}}-who">{{localize 'MGT2.Loot.Who'}}</span>
+	<div class="flds">
+		<span class="seg" role="radiogroup" aria-labelledby="{{rootId}}-who">
+			<label><input type="radio" id="{{rootId}}-who-referee" name="{{rootId}}Who" data-field="mode" value="referee"
+				{{checked (not players)}} {{disabled fixed}} /><span>{{localize 'MGT2.Loot.WhoReferee'}}</span></label>
+			<label><input type="radio" id="{{rootId}}-who-players" name="{{rootId}}Who" data-field="mode" value="players"
+				{{checked players}} {{disabled fixed}} /><span>{{localize 'MGT2.Loot.WhoPlayers'}}</span></label>
+		</span>
+		{{#if players}}<label class="auto" data-tooltip-text="{{localize 'MGT2.Loot.AutoHint'}}"><input type="checkbox" id="{{rootId}}-auto" data-action="auto"
+			{{checked auto}} {{disabled (not edit)}} />{{localize 'MGT2.Loot.AutoApply'}}</label>{{/if}}
+	</div>
+	{{/if}}
+</div>

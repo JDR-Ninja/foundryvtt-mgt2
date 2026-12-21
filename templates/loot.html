@@ -1,0 +1,13 @@
+{{! The bodies searched, each as its picture with how many rows it brings. }}
+<div class="lootbodies" data-accept="{{accepts.bodies}}">
+	<span class="lbl">{{localize 'MGT2.Loot.Bodies'}}</span>
+	<div class="faces">
+		{{#each bodies as |body|}}
+		{{> "systems/mgt2/templates/loot-face.html" p=body label=body.counted person=body.uuid counted=true reach=true
+			remove=@root.edit}}
+		{{/each}}
+		{{#if edit}}<button type="button" class="slot" id="{{rootId}}-add-bodies" data-action="addSelected" data-side="bodies"
+			aria-label="{{localize 'MGT2.Loot.AddBody'}}" data-tooltip-text="{{localize 'MGT2.Loot.AddBodyHint'}}">+</button>{{/if}}
+	</div>
+	{{#if unlinked}}<p class="hint">{{plural 'MGT2.Loot.Unlinked' unlinked}}</p>{{/if}}
+</div>

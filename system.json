@@ -292,7 +292,8 @@
 		},
 		"ChatMessage": {
 			"check": {},
-			"request": {}
+			"request": {},
+			"loot": {}
 		},
 		"Combat": {
 			"space": {},

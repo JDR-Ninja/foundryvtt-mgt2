@@ -262,6 +262,27 @@ export class NpcData extends ActorBaseData {
             || NpcData.UPP_ORDER.map(key => MGT2Helper.uppDigit(this.characteristics[key].max)).join("");
     }
 
+    /** Core folio 98's limit is STR + END: a creature, or a person with a score in neither, has no limit to exceed. @type {boolean} */
+    get hasLoadLimit() {
+        return (this.subType !== "creature") && this.constructor.ENCUMBRANCE_LINKS.some(key => this.characteristics[key]?.base > 0);
+    }
+
+    /** @inheritDoc */
+    prepareEncumbrance() {
+        super.prepareEncumbrance();
+        if (!this.hasLoadLimit) this.states.encumbrance = false;
+    }
+
+    /** What an Item here can be stored in; its own sheet and the trash on a container row read it. @type {Item[]} */
+    get containers() {
+        return this.parent.items.filter(i => i.type === "container").sort(MGT2Helper.compareByName);
+    }
+
+    /** What a program here can be loaded onto. @type {Item[]} */
+    get computers() {
+        return this.parent.items.filter(i => MGT2Helper.runsSoftware(i)).sort(MGT2Helper.compareByName);
+    }
+
     /** The preset's own fields, as an update payload. */
     presetSource(subType) {
         const preset = NpcData.PRESETS[subType] ?? NpcData.PRESETS.person;

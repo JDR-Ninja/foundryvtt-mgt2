@@ -36,6 +36,10 @@ const PARTS_PATH = "systems/mgt2/templates/actors";
 
 const SKILL_PARTIALS = ["skill-level", "skill-unskilled", "skill-views", "skill-unheld"].map(name => `${PARTS_PATH}/parts/${name}.html`);
 
+/** The gear tables the Traveller's and the NPC's inventories share, with the rows they include. */
+const GEAR_PARTIALS = ["gear-equipment", "gear-items", "gear-computers", "gear-softwares", "gear-augments", "withheld-case",
+  "host-badge", "host-software", "row-controls"].map(name => `${PARTS_PATH}/parts/${name}.html`);
+
 const sameSkill = (a, b) => MGT2Helper.skillKey(a) === MGT2Helper.skillKey(b);
 
 // The header pill's colour for an NPC's attitude; an unlisted one stays neutral.
@@ -149,8 +153,7 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
     },
     inventory: {
       template: `${PARTS_PATH}/tabs/inventory.html`,
-      templates: [`${PARTS_PATH}/parts/tabs-nav.html`, `${PARTS_PATH}/parts/row-controls.html`,
-        `${PARTS_PATH}/parts/host-badge.html`, `${PARTS_PATH}/parts/host-software.html`],
+      templates: [`${PARTS_PATH}/parts/tabs-nav.html`, ...GEAR_PARTIALS],
       scrollable: ['.tab[data-group="inventory"].active']
     },
     relations: {
@@ -620,9 +623,9 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
           // Core folio 111's printed Bandwidth is part of the package's name: Intrusion/3.
           v.display = sys.software.bandwidth > 0 ? `${v.name} (${sys.software.bandwidth})` : v.name;
           {
-            // A host taken off or put in a bag draws no rows of its own: its programs stay listed here.
             const host = sys.software.computerId ? hosts.find(x => x._id === sys.software.computerId) : undefined;
-            if (host && !host.system.container?.id) host.subItems.push(v);
+            if (withholds(host)) break;
+            if (host) host.subItems.push(v);
             else softwares.push(v);
           }
           break;
@@ -733,7 +736,7 @@ export class TravellerActorSheet extends GuideButtonMixin(SheetModeMixin(Handleb
       softwares: softwares.sort(byName),
       augments: augments.sort(byName),
       armors: armors.sort(byName),
-      computers: computers.sort(byName),
+      computers: computers.filter(view => !withholds(view)).sort(byName),
       careers, // First In First Out
       contacts: contacts.sort(byName),
       containers: containers.sort(byName),
@@ -2688,15 +2691,24 @@ export class NpcActorSheet extends TravellerActorSheet {
     },
     panel: {
       template: `${PARTS_PATH}/npc/panel.html`,
-      templates: [`${PARTS_PATH}/parts/row-controls.html`, `${PARTS_PATH}/parts/armour-rows.html`,
-        `${PARTS_PATH}/parts/species.html`, `${PARTS_PATH}/parts/attack-card.html`,
-        "systems/mgt2/templates/items/blocks/traits.html", ...SKILL_PARTIALS],
-      scrollable: [""]
+      templates: [`${PARTS_PATH}/npc/inventory.html`, `${PARTS_PATH}/parts/tabs-nav.html`,
+        `${PARTS_PATH}/parts/armour-rows.html`, `${PARTS_PATH}/parts/species.html`,
+        `${PARTS_PATH}/parts/attack-card.html`, "systems/mgt2/templates/items/blocks/traits.html",
+        ...GEAR_PARTIALS, ...SKILL_PARTIALS],
+      scrollable: ['.tab[data-group="npc"].active']
     }
   };
 
-  /** One panel, no tab strip: the statblock is short enough to read in one column. */
-  static TABS = {};
+  /** The statblock a fight is read off, then what is carried and not fought with. @inheritDoc */
+  static TABS = {
+    npc: {
+      initial: "sheet",
+      tabs: [
+        { id: "sheet", cssClass: "item tab-select", icon: "fa-solid fa-address-card", label: "MGT2.Actor.npc.TabSheet" },
+        { id: "gear", cssClass: "item tab-select", icon: "fa-solid fa-briefcase-blank", label: "MGT2.Actor.Inventory" }
+      ]
+    }
+  };
 
   /** The Fight or Flight roll is the one action this sheet adds. */
   static #REACT_FORMULA = "2d6";
@@ -2752,7 +2764,68 @@ export class NpcActorSheet extends TravellerActorSheet {
       vacant: { attacks: !context.naturals.length, biography: MGT2Helper.isBlankHtml(system.biography),
         notes: MGT2Helper.isBlankHtml(system.notes) }
     };
+
+    // A computer in a container has its one row under it.
+    context.computers = context.computers.filter(view => !view.system.container?.id);
+    context.gear = this.#prepareGear(context);
+    // A creature that carries nothing has no Inventory to open in play.
+    const drawn = !creature || this.isEditMode || (context.gear.count > 0);
+    if ( !drawn ) this.tabGroups.npc = "sheet";
+    // The parent overwrites `context.tabs` with the character sheet's two groups.
+    context.tabs = this._prepareTabs("npc");
+    if ( drawn ) context.tabs.gear.badge = context.gear.count;
+    else delete context.tabs.gear;
     return context;
+  }
+
+  /** Reading is not taking. @inheritDoc */
+  _canDragStart(selector) {
+    return this.isEditable;
+  }
+
+  /**
+   * The Inventory tab: every Item the Sheet tab draws no row for, each listed once.
+   * @returns {object}   `count` is the rows this viewer is shown, a case that withholds its contents being one
+   */
+  #prepareGear(context) {
+    const carried = context.items.filter(view => view.type !== "container");
+    // A suit, or an accessory fitted to a weapon, runs programs and has no row in this tab to draw them under.
+    const unseen = [...context.armors, ...[...context.weapons, ...context.containerItems].flatMap(view => view.fitted ?? [])];
+    const stored = this.#storedRows(context);
+    const programs = [...context.softwares, ...unseen.flatMap(host => host.subItems ?? [])]
+      .sort(MGT2Helper.compareByName);
+    const hosts = [...context.equipments, ...context.computers, ...context.augments];
+    const { weight, encumbrance } = this.actor.system.inventory;
+    return {
+      carried, programs, stored,
+      boxes: stored.length + context.withheldCases.length,
+      count: carried.length + programs.length + stored.length + context.withheldCases.length
+        + hosts.reduce((sum, host) => sum + 1 + (host.subItems?.length ?? 0), 0),
+      weight,
+      limit: (Rules.on("encumbrance") && this.actor.system.hasLoadLimit) ? MGT2Helper.formatWeight(encumbrance.normal) : "",
+      readonly: !this.isEditable
+    };
+  }
+
+  /** The containers this viewer may open, each over its contents at any depth and a computer over its programs, then the orphans. */
+  #storedRows(context) {
+    const items = this.actor.items;
+    const inside = Map.groupBy(context.containerItems, view => view.system.container.id);
+    const withheld = view => !game.user.isGM && items.get(view._id).isLocked;
+    const rows = [];
+    const add = (view, depth) => {
+      if ( withheld(view) ) return;
+      const box = view.type === "container";
+      rows.push({ ...view, box, depth, unstore: Boolean(view.system.container?.id), locked: box && view.system.locked,
+        carried: box && !depth && view.system.onHand });
+      if ( box ) for ( const held of inside.get(view._id) ?? [] ) add(held, depth + 1);
+      for ( const program of (view.hostsSoftware && view.subItems.toSorted(MGT2Helper.compareByName)) || [] ) rows.push({ ...program, program: true, depth: depth + 1 });
+    };
+    for ( const view of context.actorContainers ) if ( !view.system.container?.id ) add(view, 0);
+    for ( const view of context.containerItems ) {
+      if ( !items.has(view.system.container.id) ) add(Object.assign(view, { orphan: true }), 0);
+    }
+    return rows;
   }
 
   /** Fight or Flight, ready to render: the two thresholds, and whatever the referee has to settle. */

@@ -1,0 +1,38 @@
+{{! Carried equipment. `load` prints what a host runs against its Processing.
+    `fold`: an empty block and the `+` show in edit mode only. }}
+<div class="block{{#if fold}}{{#unless equipments.length}} edit-only{{/unless}}{{/if}}">
+	<div class="sect">
+		<h3>{{localize 'MGT2.Items.Equipments'}}</h3>
+		<span class="count">{{equipments.length}}</span>
+		{{#unless readonly}}<a class="add{{#if fold}} edit-only{{/if}}" data-action="itemCreate" data-type-item="equipment" data-create-name="{{localize 'MGT2.Actor.NewEquipment'}}" data-tooltip="{{localize 'MGT2.Actor.AddEquipment'}}"><i class="fa-solid fa-plus"></i></a>{{/unless}}
+	</div>
+	{{#if equipments.length}}
+	<table class="rows">
+		<thead>
+			<tr>
+				<th>{{localize 'MGT2.Items.Equipment'}}</th>
+				<th class="c">{{localize 'MGT2.Items.Qty'}}</th>
+				<th class="r">{{localize 'MGT2.Items.Weight'}}</th>
+				<th></th>
+			</tr>
+		</thead>
+		<tbody>
+			{{! CSC p.64 rates every transceiver from TL10 up, so carried gear takes a software
+			    drop and prints its load exactly as a computer or a suit does. }}
+			{{#each equipments as |equipment|}}
+			<tr class="drag-item-list{{#if equipment.hostsSoftware}} drop-item-list{{/if}}" data-item-id="{{equipment._id}}">
+				<td>{{equipment.name}}
+					{{#if ../load}}{{> systems/mgt2/templates/actors/parts/host-badge.html host=equipment}}{{/if}}
+				</td>
+				<td class="c num">{{equipment.system.quantity}}</td>
+				<td class="r num">{{equipment.weight}}</td>
+				{{> systems/mgt2/templates/actors/parts/row-controls.html canEquip=equipment.canEquip toggle=equipment.toggleClass store=../store readonly=../readonly edit="MGT2.Actor.EditEquipment" del="MGT2.Actor.DeleteEquipment"}}
+			</tr>
+			{{#each equipment.subItems as |subItem|}}
+			{{> systems/mgt2/templates/actors/parts/host-software.html sub=subItem cols=3 readonly=../../readonly}}
+			{{/each}}
+			{{/each}}
+		</tbody>
+	</table>
+	{{/if}}
+</div>

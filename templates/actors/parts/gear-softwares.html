@@ -1,0 +1,18 @@
+{{! Programs no machine on this sheet draws. }}
+{{#if softwares}}
+<div class="block">
+	<div class="sect">
+		<h3>{{localize 'MGT2.Items.Softwares'}}</h3>
+		<span class="count">{{softwares.length}}</span>
+	</div>
+	<ul class="softwares">
+		{{#each softwares as |software|}}
+		<li class="drag-item-list" data-item-id="{{software._id}}">{{software.display}}
+			{{#if ../readonly}}<a data-action="itemEdit" data-tooltip="{{localize 'MGT2.Actor.View'}}"><i class="fas fa-eye"></i></a>{{else}}
+			<a data-action="itemEdit" data-tooltip="{{localize 'MGT2.Actor.EditSoftware'}}"><i class="fas fa-edit"></i></a>
+			<a data-action="itemDelete" data-tooltip="{{localize 'MGT2.Actor.DeleteSoftware'}}"><i class="fas fa-trash"></i></a>{{/if}}
+		</li>
+		{{/each}}
+	</ul>
+</div>
+{{/if}}

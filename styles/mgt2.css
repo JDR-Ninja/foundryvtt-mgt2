@@ -6522,6 +6522,18 @@ li.chat-message {
   color: var(--faint);
 }
 
+.mgt2 table.rows td[style*="--depth"] {
+  padding-left: calc(6px + var(--depth) * 18px);
+}
+.mgt2 table.rows td[style*="--depth"] .lockpill {
+  margin-left: 8px;
+  padding: 0 8px 0 6px;
+}
+
+.mgt2 table.rows tr.box td:first-child {
+  font-weight: 600;
+}
+
 .mgt2 .tsks {
   display: block;
 }
@@ -6720,6 +6732,12 @@ li.chat-message {
 .mgt2 .mgt2-encumbrance .total {
   font-variant-numeric: tabular-nums;
 }
+.mgt2 .mgt2-encumbrance .flag {
+  font-family: var(--cond);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--danger);
+}
 
 .computer-overload,
 .computer-overload i {
@@ -6746,11 +6764,6 @@ li.chat-message {
 }
 .mgt2 p.hint .rm:hover {
   color: var(--danger);
-}
-
-.mgt2 .mgt2-npc-panel {
-  display: flex;
-  flex-direction: column;
 }
 
 .mgt2 .mgt2-npc-panel prose-mirror {
@@ -7271,7 +7284,8 @@ li.chat-message {
 }
 
 .mgt2 .mgt2-spacecraft-panel,
-.mgt2 .mgt2-robot-panel {
+.mgt2 .mgt2-robot-panel,
+.mgt2 .mgt2-npc-panel {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -7279,7 +7293,8 @@ li.chat-message {
 }
 
 .mgt2 .tab[data-group=spacecraft].active,
-.mgt2 .tab[data-group=robot].active {
+.mgt2 .tab[data-group=robot].active,
+.mgt2 .tab[data-group=npc].active {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -7889,13 +7904,13 @@ ul.softwares li:hover a {
   .mgt2 .tsk:not(.idle) .what {
     grid-column: 1/-1;
   }
-  .mgt2.application.character nav.horizontal-tabs a.item {
+  .mgt2.application.character:not(.npc) nav.horizontal-tabs a.item {
     padding: 8px 12px;
   }
-  .mgt2.application.character nav.horizontal-tabs a.item span {
+  .mgt2.application.character:not(.npc) nav.horizontal-tabs a.item span {
     display: none;
   }
-  .mgt2.application.character nav.horizontal-tabs a.item i {
+  .mgt2.application.character:not(.npc) nav.horizontal-tabs a.item i {
     margin-right: 0;
   }
 }
@@ -8802,17 +8817,6 @@ ul.softwares li:hover a {
 .mgt2 .imain > nav.horizontal-tabs {
   margin-left: -16px;
   margin-right: -16px;
-}
-.mgt2 .imain > nav.horizontal-tabs a.item .badge {
-  margin-left: 5px;
-  padding: 0 5px;
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: var(--mute);
-  background: var(--hover);
-  border-radius: 999px;
 }
 .mgt2 .imain > nav.horizontal-tabs a.item.empty:not(.active) {
   color: var(--faint);
@@ -14996,6 +15000,482 @@ li.chat-message .dice-tooltip .dice-rolls .roll.discarded, li.chat-message .dice
   color: var(--danger);
 }
 
+.mgt2.application.lootshare > .window-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+.mgt2.application.lootshare > .window-content > [data-application-part=bodies] {
+  flex: none;
+  max-height: 40%;
+  overflow-y: auto;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.mgt2.application.lootshare > .window-content > [data-application-part=who] {
+  flex: none;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--rule);
+}
+.mgt2.application.lootshare > .window-content > [data-application-part=roster] {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 12px;
+  scroll-padding-block: 76px 104px;
+}
+.mgt2.application.lootshare > .window-content > [data-application-part=foot] {
+  flex: none;
+  padding: 9px 16px 10px;
+  border-top: 1px solid var(--rule);
+}
+.mgt2.application.lootshare [data-accept].over {
+  background: var(--accent-soft);
+  outline: 2px dashed var(--accent-text);
+  outline-offset: -2px;
+}
+
+.mgt2 .lootface {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 48px;
+  vertical-align: middle;
+}
+.mgt2 .lootface .pic {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--chrome);
+  color: var(--i-ink-chrome);
+}
+.mgt2 .lootface .pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+  object-position: top;
+}
+.mgt2 .lootface .pic b {
+  font-family: var(--cond);
+  font-size: 17px;
+  letter-spacing: 0.04em;
+}
+.mgt2 .lootface .pic:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+.mgt2 .lootface.sm {
+  width: 26px;
+  height: 26px;
+}
+.mgt2 .lootface.sm .pic b {
+  font-size: 11px;
+}
+.mgt2 .lootface.md {
+  width: 34px;
+  height: 34px;
+}
+.mgt2 .lootface.md .pic b {
+  font-size: 13px;
+}
+.mgt2 .lootface.gone .pic {
+  border-color: var(--danger);
+  opacity: 0.5;
+}
+.mgt2 .lootface i {
+  position: absolute;
+  min-width: 17px;
+  padding: 0 3px;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: 10px;
+  line-height: 15px;
+  letter-spacing: 0;
+  text-align: center;
+  pointer-events: none;
+}
+.mgt2 .lootface .no {
+  left: -6px;
+  top: -6px;
+  font-weight: 700;
+}
+.mgt2 .lootface .cnt {
+  right: -6px;
+  bottom: -6px;
+}
+.mgt2 .lootface .x {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--chrome);
+  color: var(--i-ink-chrome);
+  font: 600 14px/1 var(--cond);
+  cursor: var(--cursor-pointer);
+}
+.mgt2 .lootface .x:hover, .mgt2 .lootface .x:focus-visible {
+  background: var(--danger);
+  color: #fff;
+}
+
+.mgt2 .lootbodies {
+  display: grid;
+  grid-template-columns: 5.2rem minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.mgt2 .lootbodies .hint {
+  grid-column: 2;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--mute);
+}
+
+.mgt2 .lootwho .flds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 14px;
+}
+.mgt2 .lootwho .seg label:has(input[disabled]) {
+  cursor: default;
+}
+.mgt2 .lootwho .auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.mgt2 .lootwho .auto input {
+  margin: 0;
+  accent-color: var(--accent-text);
+}
+
+.mgt2 .faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  align-items: center;
+}
+
+.mgt2.lootshare .slot {
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 0;
+  border: 1px dashed var(--mute);
+  border-radius: 3px;
+  background: none;
+  color: var(--mute);
+  font: 400 22px/1 var(--cond);
+  cursor: var(--cursor-pointer);
+}
+.mgt2.lootshare .slot:hover, .mgt2.lootshare .slot:focus-visible {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+
+.mgt2.lootshare .lootgrid {
+  width: 100%;
+  margin: 0;
+  overflow: visible;
+  background: var(--paper);
+}
+.mgt2.lootshare .lootgrid thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border: 0;
+  background: var(--paper);
+}
+.mgt2.lootshare .lootgrid th {
+  vertical-align: bottom;
+}
+.mgt2.lootshare .lootgrid th.k,
+.mgt2.lootshare .lootgrid td.k {
+  width: 26px;
+}
+.mgt2.lootshare .lootgrid th.k input,
+.mgt2.lootshare .lootgrid td.k input {
+  margin: 0;
+  accent-color: var(--accent-text);
+}
+.mgt2.lootshare .lootgrid .src {
+  width: 40px;
+  padding-left: 9px;
+}
+.mgt2.lootshare .lootgrid .what {
+  position: sticky;
+  left: -12px;
+  z-index: 1;
+  min-width: 9rem;
+  background: var(--paper);
+  text-align: left;
+}
+.mgt2.lootshare .lootgrid tbody tr:hover .what {
+  background: linear-gradient(var(--hover), var(--hover)), var(--paper);
+}
+.mgt2.lootshare .lootgrid .num {
+  width: 54px;
+  text-align: right;
+  white-space: nowrap;
+}
+.mgt2.lootshare .lootgrid td.num {
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.mgt2.lootshare .lootgrid .t {
+  width: 68px;
+  min-width: 68px;
+  text-align: center;
+  border-left: 1px solid var(--rule-soft);
+}
+.mgt2.lootshare .lootgrid th.t {
+  padding: 12px 4px 9px;
+}
+.mgt2.lootshare .lootgrid th.me .pic {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 2px var(--accent-text);
+}
+.mgt2.lootshare .lootgrid .clash {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+  color: var(--danger);
+  font-family: var(--cond);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.mgt2.lootshare .lootgrid tr.fight td {
+  background: color-mix(in oklab, var(--danger) 8%, transparent);
+}
+.mgt2.lootshare .lootgrid tr.fight .what,
+.mgt2.lootshare .lootgrid tbody tr.fight:hover .what {
+  background: color-mix(in oklab, var(--danger) 8%, var(--paper));
+}
+.mgt2.lootshare .lootgrid .from {
+  display: block;
+  font-family: var(--cond);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.mgt2.lootshare .lootgrid .from .x {
+  display: inline-block;
+  width: auto;
+  min-height: 0;
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font-size: 14px;
+  line-height: 1;
+  cursor: var(--cursor-pointer);
+}
+.mgt2.lootshare .lootgrid .from .x:hover, .mgt2.lootshare .lootgrid .from .x:focus-visible {
+  color: var(--danger);
+}
+.mgt2.lootshare .lootgrid tr.kept td {
+  color: var(--faint);
+}
+.mgt2.lootshare .lootgrid tr.gone .nm {
+  text-decoration: line-through;
+}
+.mgt2.lootshare .lootgrid tr.gone .from {
+  color: var(--danger);
+}
+.mgt2.lootshare .lootgrid tbody td.t {
+  padding: 3px;
+}
+.mgt2.lootshare .lootgrid .cell {
+  width: 100%;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--rule-soft);
+  border-radius: 2px;
+  background: none;
+  font-family: var(--cond);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--faint);
+  cursor: var(--cursor-pointer);
+}
+.mgt2.lootshare .lootgrid .cell:hover:not([disabled]), .mgt2.lootshare .lootgrid .cell:focus-visible {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+.mgt2.lootshare .lootgrid .cell[disabled] {
+  border-color: transparent;
+  cursor: default;
+}
+.mgt2.lootshare .lootgrid .cell.has {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.mgt2.lootshare .lootgrid tr.fight .cell.has {
+  background: color-mix(in oklab, var(--danger) 15%, transparent);
+  color: var(--danger);
+}
+.mgt2.lootshare .lootgrid td.none {
+  padding: 16px 6px;
+  text-align: center;
+  color: var(--mute);
+}
+.mgt2.lootshare .lootgrid tfoot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  border: 0;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 100px var(--paper);
+}
+.mgt2.lootshare .lootgrid tfoot td {
+  font-size: 12px;
+}
+.mgt2.lootshare .lootgrid tfoot td.t {
+  padding: 6px 3px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.mgt2.lootshare .lootgrid tfoot input.f {
+  width: 58px;
+  padding-inline: 3px;
+}
+.mgt2.lootshare .lootgrid tfoot .sum {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mgt2.lootshare .lootgrid tfoot .sum input.f {
+  width: 84px;
+}
+.mgt2.lootshare .lootgrid tfoot .heavy {
+  color: var(--danger);
+  font-weight: 600;
+}
+.mgt2.lootshare .lootgrid tfoot .Yes {
+  color: var(--good);
+  font-weight: 700;
+}
+
+.mgt2 .lootfoot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mgt2 .lootfoot p {
+  margin: 0;
+}
+.mgt2 .lootfoot .drop {
+  padding: 7px;
+  border: 1px dashed var(--rule);
+  font-size: 12px;
+  text-align: center;
+  color: var(--mute);
+}
+.mgt2 .lootfoot .rest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.mgt2 .lootfoot .rest select.f {
+  width: auto;
+  max-width: 100%;
+}
+.mgt2 .lootfoot .said {
+  font-size: 12px;
+  color: var(--mute);
+}
+.mgt2 .lootfoot .said:empty {
+  display: none;
+}
+.mgt2 .lootfoot .csend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.mgt2 .lootfoot .why {
+  flex: 1 1 12rem;
+  font-size: 12px;
+  color: var(--mute);
+}
+.mgt2 .lootfoot .why.bad {
+  color: var(--danger);
+}
+.mgt2 .lootfoot .btn.apply {
+  flex: none;
+  padding: 5px 18px;
+  font-size: 11.5px;
+}
+
+.mgt2.card.lootcard .faces {
+  gap: 8px 12px;
+  padding: 8px 11px 4px;
+}
+.mgt2.card.lootcard .share {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 7px 11px;
+  border-top: 1px solid var(--rule-soft);
+}
+.mgt2.card.lootcard .took {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.mgt2.card.lootcard .took b {
+  display: block;
+  font-family: var(--cond);
+  font-size: 13px;
+}
+.mgt2.card.lootcard .cr {
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: 12px;
+}
+.mgt2.card.lootcard .rest,
+.mgt2.card.lootcard .rolled {
+  margin: 0;
+  padding: 7px 11px 9px;
+  border-top: 1px solid var(--rule-soft);
+  font-size: 12px;
+  color: var(--mute);
+}
+.mgt2.card.lootcard .rolled p {
+  margin: 2px 0 0;
+  color: var(--ink);
+}
+
 .mgt2.application.chargen {
   container-type: inline-size;
   container-name: chargen;
@@ -17341,6 +17821,17 @@ li.chat-message .dice-tooltip .dice-rolls .roll.discarded, li.chat-message .dice
 }
 .mgt2 nav.horizontal-tabs a.item i {
   margin-right: 0.4rem;
+}
+.mgt2 nav.horizontal-tabs a.item .badge {
+  margin-left: 5px;
+  padding: 0 5px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--mute);
+  background: var(--hover);
+  border-radius: 999px;
 }
 .mgt2 nav.horizontal-tabs a.item:hover {
   color: var(--mgt2-color-primary-active);

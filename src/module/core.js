@@ -44,6 +44,8 @@ import { CompendiumExplorer, registerCompendiumExplorer } from "./compendium-exp
 import { registerStopTraffic, StopTrafficDialog } from "./stop-traffic.js";
 import { registerSpecTrade, SpecTradeDialog } from "./trade.js";
 import { CreditSplit, registerCreditSplit } from "./credit-split.js";
+import { LootScreen, registerLoot } from "./loot.js";
+import { LOOT, LootMessageData } from "./loot-share.js";
 import { registerVoyageScreen } from "./voyage-screen.js";
 import { registerTrainingScreen, TrainingScreen } from "./training-screen.js";
 import {
@@ -179,7 +181,7 @@ Hooks.once("init", async function () {
   // `TypeDataField#getModelForType` reads `dataModels[type]` with the literal type string, so this
   // key must be whatever `system.json`'s `documentTypes` produced — key it wrong and the document
   // is created with the right type and an empty `system`, silently.
-  CONFIG.ChatMessage.dataModels = { [CHECK]: CheckMessageData, [REQUEST]: RequestMessageData };
+  CONFIG.ChatMessage.dataModels = { [CHECK]: CheckMessageData, [REQUEST]: RequestMessageData, [LOOT]: LootMessageData };
 
   CONFIG.Actor.trackableAttributes = {
     character: {
@@ -326,6 +328,7 @@ Hooks.once("init", async function () {
     // The referee's transfer screen, and the only thing in this system that writes purses on
     // demand.
     creditSplit: CreditSplit.open,
+    loot: LootScreen.open,
     explorer: CompendiumExplorer.open,
     // The GM's roll-request compose window, and the three doors onto it: the chat-log control, the
     // tracker's *Ask for Initiative* preset and *Ask the same* on any check card.
@@ -402,6 +405,7 @@ Hooks.once("init", async function () {
   // Beside them and unlike them, GM-gated: those hand a chapter to the Travellers, this one moves
   // other people's purses.
   registerCreditSplit();
+  registerLoot();
   registerVoyageScreen();
   // Two doors onto the training window, on the voyage screen's model: the Traveller's own sheet and
   // the Actor directory.

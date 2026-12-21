@@ -4,6 +4,48 @@
 
 ---
 
+## [0.2.19]
+
+### Nouveautés
+
+* **Inventaire des PNJ** : la fiche de PNJ reçoit un onglet *Inventaire* pour l'équipement qui ne sert
+  pas au combat : équipement, consommables, ordinateurs et leurs programmes, augmentations, conteneurs et
+  leur contenu.
+* **Butin** : l'arbitre ouvre une fenêtre de butin depuis les outils de jeton, la fiche d'un PNJ ou le
+  répertoire des acteurs, y dépose les corps et les Voyageurs qui partagent, puis attribue chaque objet ou
+  laisse les joueurs choisir depuis une carte de chat. Un objet disputé est tranché par l'arbitre ou par
+  2D ; les crédits sont répartis ; ce que personne ne prend reste sur le corps ou va dans une réserve. Une
+  seule validation déplace tout, et un partage interrompu peut être terminé ou arrêté.
+* **Compétences** : le bloc Compétences se modifie ligne par ligne : un niveau tapé sur place, une
+  compétence ajoutée ou retirée sans quitter la fiche.
+* **Groupes de compétences** : un nouvel objet *Groupe de compétences* liste des compétences et leurs
+  niveaux. Déposé sur un Voyageur, un PNJ ou un robot, il porte chaque compétence au moins à son niveau
+  (dans les plafonds de création pendant la création) et dit ce qu'il a ajouté, trouvé acquis ou limité.
+  Un PNJ peut remplir ses compétences depuis un groupe, et le module qui clôt la création peut s'y
+  choisir.
+* **Vues des compétences** : le bloc Compétences montre *Acquises*, *Toutes* (les compétences non
+  acquises en gris, jetées sans compétence) ou *Combat* (les compétences marquées pour le combat) ; une
+  option passe la fiche en *Combat* tant que son personnage est dans le combat en cours.
+* **Noms des compétences** : chaque compétence et spécialité a un nom dans chacune des quatre langues ;
+  une compétence saisie ou importée dans l'une d'elles est reconnue et affichée dans la vôtre.
+
+### Corrections
+
+* **Ordinateurs verrouillés** : un joueur ne voit plus un ordinateur verrouillé ni ses programmes sur la
+  fiche d'un Voyageur ou d'un PNJ, ni son nom dans la liste d'ordinateurs d'un programme.
+* **Programmes** : un programme dont l'ordinateur est rangé dans un conteneur est listé sous cet
+  ordinateur.
+* **Encombrement** : une créature, ou un PNJ sans FOR ni END, n'est jamais encombré.
+* **Fiches de PNJ** : seul qui peut modifier la fiche peut en faire glisser les lignes.
+* **Fenêtre de jet** : un modificateur lié à la distance (une visée laser montée, les traits de
+  distance) ne reste plus coché à toutes les distances, une régression de la 0.2.18.
+* **Jets sans compétence** : ils gardent le nom de la compétence : Médecine sans compétence donne les
+  premiers soins, Mêlée sans compétence permet la lutte.
+* **Création** : un choix de module au niveau 1 demande sa spécialité ; un choix qui a augmenté une
+  compétence déjà acquise ne retourne plus dans la réserve à la fin de la création.
+* **Véhicules** : ils refusent une compétence simple ; les fiches de Voyageur, de PNJ et de robot
+  avertissent quand on y dépose un type d'objet qu'elles ne prennent pas.
+
 ## [0.2.18]
 
 **Vérifié sur Foundry VTT 14.371.**

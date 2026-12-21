@@ -8,6 +8,45 @@
 
 ---
 
+## [0.2.19]
+
+### Novedades
+
+* **Inventario de los PNJ**: la hoja de PNJ recibe una pestaña *Inventario* para el equipo que no sirve
+  en combate: equipo, consumibles, ordenadores y sus programas, aumentos, contenedores y su contenido.
+* **Botín**: el árbitro abre una ventana de botín desde las herramientas de ficha, la hoja de un PNJ o el
+  directorio de actores, suelta en ella los cuerpos y los Viajeros que reparten, y luego asigna cada
+  objeto o deja que los jugadores elijan desde una tarjeta de chat. Un objeto en disputa lo resuelve el
+  árbitro o 2D; los créditos se reparten; lo que nadie toma se queda en el cuerpo o va a una reserva. Una
+  sola validación lo mueve todo, y un reparto interrumpido puede terminarse o detenerse.
+* **Habilidades**: el bloque Habilidades se edita fila a fila: un nivel escrito en su sitio, una
+  habilidad añadida o quitada sin salir de la hoja.
+* **Grupos de habilidades**: un nuevo objeto *Skill group* lista habilidades con sus niveles. Soltado en
+  un Viajero, un PNJ o un robot, sube cada habilidad al menos a su nivel (dentro de los topes de creación
+  durante la creación) y dice qué añadió, qué ya tenía y qué limitó. Un PNJ puede rellenar sus
+  habilidades desde un grupo, y el paquete que cierra la creación puede elegirse desde uno.
+* **Vistas de habilidades**: el bloque Habilidades muestra las poseídas, todas (las no poseídas en gris,
+  tiradas sin habilidad) o las de combate (las marcadas para el combate); una opción pasa la hoja a la
+  vista de combate mientras su personaje está en el combate activo.
+* **Nombres de habilidades**: cada habilidad y especialidad tiene un nombre en cada uno de los cuatro
+  idiomas; una habilidad escrita o importada en cualquiera de ellos se reconoce y se muestra en el suyo.
+
+### Correcciones
+
+* **Ordenadores bloqueados**: un jugador ya no ve un ordenador bloqueado ni sus programas en la hoja de
+  un Viajero o de un PNJ, ni su nombre en la lista de ordenadores de un programa.
+* **Programas**: un programa cuyo ordenador está guardado en un contenedor aparece bajo ese ordenador.
+* **Carga**: una criatura, o un PNJ sin FUE ni RES, nunca va sobrecargado.
+* **Hojas de PNJ**: solo quien puede editar la hoja puede arrastrar sus filas.
+* **Ventana de tirada**: un modificador ligado al alcance (una mira láser montada, los rasgos de
+  distancia) ya no queda marcado a cualquier alcance, una regresión de la 0.2.18.
+* **Tiradas sin habilidad**: conservan el nombre de la habilidad: Medicina sin habilidad da primeros
+  auxilios, Combate CaC sin habilidad permite el forcejeo.
+* **Creación**: una elección de paquete a nivel 1 pide su especialidad; una elección que subió una
+  habilidad ya poseída ya no vuelve a la reserva al terminar la creación.
+* **Vehículos**: rechazan una habilidad simple; las hojas de Viajero, PNJ y robot avisan cuando se suelta
+  un tipo de objeto que no admiten.
+
 ## [0.2.18]
 
 **Verificado en Foundry VTT 14.371.**

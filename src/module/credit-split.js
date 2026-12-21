@@ -91,7 +91,7 @@ export class CreditSplit extends MGT2Screen(HandlebarsApplicationMixin(Applicati
      * @returns {Promise<CreditSplitResult|null>}  What was applied, or `null` where the referee closed
      */
     static async open(seed = {}) {
-        const source = seed.source ? await CreditSplit.#resolve(seed.source) : null;
+        const source = seed.source ? await CreditSplit.resolve(seed.source) : null;
         if ( !game.user.isGM && !source?.isOwner ) {
             ui.notifications.warn(game.i18n.localize("MGT2.CreditSplit.Errors.GMOnly"));
             return null;
@@ -166,41 +166,41 @@ export class CreditSplit extends MGT2Screen(HandlebarsApplicationMixin(Applicati
     async #seedRoster(seed) {
         const actors = [];
         for ( const uuid of seed.actors ?? [] ) {
-            const actor = await CreditSplit.#resolve(uuid);
+            const actor = await CreditSplit.resolve(uuid);
             if ( actor ) actors.push(actor);
         }
-        if ( seed.spacecraft ) actors.push(...await CreditSplit.#crewOf(seed.spacecraft));
+        if ( seed.spacecraft ) actors.push(...await CreditSplit.crewOf(seed.spacecraft));
         if ( !seed.actors && !seed.spacecraft ) {
-            const controlled = CreditSplit.#controlledActors();
-            actors.push(...(controlled.length ? controlled : CreditSplit.#partyActors()));
+            const controlled = CreditSplit.controlledActors();
+            actors.push(...(controlled.length ? controlled : CreditSplit.partyActors()));
         }
         this.#add(actors);
     }
 
     /** Whoever the referee has selected. Naming documents is the permitted side of the canvas line. */
-    static #controlledActors() {
+    static controlledActors() {
         return (canvas?.tokens?.controlled ?? []).map(token => token.actor).filter(actor => actor);
     }
 
     /** Every active non-GM user's assigned character. */
-    static #partyActors() {
+    static partyActors() {
         return game.users.filter(user => user.active && !user.isGM && user.character)
             .map(user => user.character);
     }
 
     /** A hull's crew as payers. */
-    static async #crewOf(uuid) {
-        const ship = await CreditSplit.#resolve(uuid);
+    static async crewOf(uuid) {
+        const ship = await CreditSplit.resolve(uuid);
         if ( ship?.type !== "spacecraft" ) return [];
         const actors = [];
         for ( const station of ship.system.crew ?? [] ) {
-            const actor = station.actor ? await CreditSplit.#resolve(station.actor) : null;
+            const actor = station.actor ? await CreditSplit.resolve(station.actor) : null;
             if ( actor ) actors.push(actor);
         }
         return actors;
     }
 
-    static async #resolve(uuid) {
+    static async resolve(uuid) {
         try { return await fromUuid(uuid); } catch { return null; }
     }
 
@@ -520,18 +520,18 @@ export class CreditSplit extends MGT2Screen(HandlebarsApplicationMixin(Applicati
     }
 
     static #onSeedControlled() {
-        this.#add(CreditSplit.#controlledActors());
+        this.#add(CreditSplit.controlledActors());
         this.render({ parts: ["roster", "foot"] });
     }
 
     static #onSeedParty() {
-        this.#add(CreditSplit.#partyActors());
+        this.#add(CreditSplit.partyActors());
         this.render({ parts: ["roster", "foot"] });
     }
 
     static async #onSeedCrew() {
         if ( !this.#ship ) return;
-        this.#add(await CreditSplit.#crewOf(this.#ship));
+        this.#add(await CreditSplit.crewOf(this.#ship));
         this.render({ parts: ["roster", "foot"] });
     }
 
@@ -645,7 +645,7 @@ export class CreditSplit extends MGT2Screen(HandlebarsApplicationMixin(Applicati
         // does not build.
         if ( actor.type === "spacecraft" ) {
             this.#ship = actor.uuid;
-            this.#add(await CreditSplit.#crewOf(actor.uuid));
+            this.#add(await CreditSplit.crewOf(actor.uuid));
         }
         else this.#add([actor]);
         return this.render({ parts: ["roster", "foot"] });
@@ -733,14 +733,14 @@ export class CreditSplit extends MGT2Screen(HandlebarsApplicationMixin(Applicati
      * @returns {Promise<CreditSplitResult|null>}
      */
     static async applyGift({ source, reason, entries, balances, visibility } = {}, { user } = {}) {
-        const giver = source ? await CreditSplit.#resolve(source) : null;
+        const giver = source ? await CreditSplit.resolve(source) : null;
         if ( (giver?.type !== "character") || !user ) throw new Error("the giver is not a Traveller");
         if ( !giver.testUserPermission(user, "OWNER") ) throw new Error(`${user.name} does not own ${giver.name}`);
 
         const rows = [];
         let total = 0;
         for ( const entry of entries ?? [] ) {
-            const actor = await CreditSplit.#resolve(entry.uuid);
+            const actor = await CreditSplit.resolve(entry.uuid);
             const amount = Math.max(0, Math.trunc(Number(entry.amount) || 0));
             if ( (actor?.type !== "character") || !amount ) continue;
             rows.push({ actor, amount });

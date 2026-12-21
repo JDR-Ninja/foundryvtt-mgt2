@@ -1,6 +1,7 @@
 <td class="r">
 	<div class="acts">
 		{{#if mark}}<a class="{{#if mark.on}}on{{/if}}" data-action="combatMark" data-skill-name="{{markName}}" data-tooltip="{{mark.tip}}" aria-pressed="{{mark.on}}"><i class="fa-solid fa-crosshairs"></i></a>{{/if}}
+		{{#unless readonly}}
 		{{! The row's own schema decides, not the caller: a type that declares no `equipped` would
 		    write a key `DataField#clean` prunes, so the shield never lights and never errors. }}
 		{{#if canEquip}}<a class="{{#if toggle}}on{{/if}}" data-action="itemEquip" data-tooltip="{{localize 'MGT2.Actor.EquipUnequip'}}"><i class="fa-solid fa-shield-halved"></i></a>{{/if}}
@@ -9,9 +10,10 @@
 		{{#if unstore}}<a data-action="itemStorageOut" data-tooltip="{{localize 'MGT2.Actor.UnstoreItem'}}"><i class="fa-solid fa-inbox-out"></i></a>{{/if}}
 		{{#if eject}}<a data-action="softwareEject" data-tooltip="{{localize 'MGT2.Actor.UnloadSoftware'}}"><i class="fa-solid fa-eject"></i></a>{{/if}}
 		{{#if unfit}}<a data-action="itemUnfit" data-tooltip="{{localize 'MGT2.Items.Unfit'}}"><i class="fa-solid fa-link-slash"></i></a>{{/if}}
+		{{/unless}}
 		{{! One action, two faces: in play mode the sheet it opens is there to be read, not edited. }}
 		{{#if edit}}<a class="play-only" data-action="itemEdit" data-tooltip="{{localize 'MGT2.Actor.View'}}"><i class="fas fa-eye"></i></a>
 		<a class="edit-only" data-action="itemEdit" data-tooltip="{{localize edit}}"><i class="fas fa-edit"></i></a>{{/if}}
-		{{#if del}}<a data-action="itemDelete" data-tooltip="{{localize del}}"><i class="fas fa-trash"></i></a>{{/if}}
+		{{#if (and del (not readonly))}}<a data-action="itemDelete" data-tooltip="{{localize del}}"><i class="fas fa-trash"></i></a>{{/if}}
 	</div>
 </td>

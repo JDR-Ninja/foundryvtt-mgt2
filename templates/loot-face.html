@@ -1,0 +1,10 @@
+{{! One person as their picture. The name is the tooltip and the accessible name; no picture, the initials. }}
+<span class="lootface{{#if size}} {{size}}{{/if}}{{#if p.gone}} gone{{/if}}">
+	<span class="pic" role="img" aria-label="{{label}}" data-tooltip-text="{{label}}"{{#if reach}} tabindex="0"{{/if}}>
+		{{~#if p.img}}<img src="{{p.img}}" alt="" />{{else}}<b aria-hidden="true">{{p.initials}}</b>{{/if~}}
+	</span>
+	{{~#if p.no}}<i class="no" aria-hidden="true">{{p.no}}</i>{{/if}}
+	{{~#if counted}}<i class="cnt" aria-hidden="true">{{p.count}}</i>{{/if}}
+	{{~#if remove}}<button type="button" class="x" data-action="removePerson" data-person="{{person}}"
+		aria-label="{{localize 'MGT2.Loot.Remove' name=p.label}}" data-tooltip-text="{{localize 'MGT2.Loot.Remove' name=p.label}}">&times;</button>{{/if~}}
+</span>

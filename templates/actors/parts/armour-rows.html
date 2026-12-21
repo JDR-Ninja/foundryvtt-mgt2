@@ -1,4 +1,4 @@
-{{! An armour Item on a sheet with no inventory tab: `prepareArmor` counts what is worn, so the row is
+{{! An armour Item on a sheet that lists armour beside its statblock: `prepareArmor` counts what is worn, so the row is
     what lets a referee see it, take it off or delete it. }}
 {{#if armors.length}}
 <div class="block">
@@ -6,7 +6,7 @@
 	<table class="rows">
 		<tbody>
 			{{#each armors as |armor|}}
-			<tr data-item-id="{{armor._id}}">
+			<tr{{#if ../drag}} class="drag-item-list"{{/if}} data-item-id="{{armor._id}}">
 				<td>{{armor.name}}{{#if armor.boosts}}<span class="sub">{{armor.boosts}}</span>{{/if}}{{#if armor.subInfo}}<span class="sub">{{armor.subInfo}}</span>{{/if}}</td>
 				<td class="c num">{{armor.system.protection}}{{#if armor.psionic}}<span class="sub">{{armor.psionic}}</span>{{/if}}{{#if armor.conditional}}<span class="sub">{{armor.conditional}}</span>{{/if}}</td>
 				{{> systems/mgt2/templates/actors/parts/row-controls.html canEquip=armor.canEquip toggle=armor.toggleClass canPower=armor.canPower powerOn=armor.system.active edit="MGT2.Actor.EditArmor" del="MGT2.Actor.DeleteArmor"}}
