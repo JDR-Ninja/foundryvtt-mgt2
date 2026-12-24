@@ -10,6 +10,8 @@
 
 ## [0.2.19]
 
+**Verificado en Foundry VTT 14.371.**
+
 ### Novedades
 
 * **Inventario de los PNJ**: la hoja de PNJ recibe una pestaña *Inventario* para el equipo que no sirve

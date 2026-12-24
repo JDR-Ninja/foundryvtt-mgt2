@@ -6,6 +6,8 @@
 
 ## [0.2.19]
 
+**Verified on Foundry VTT 14.371.**
+
 ### New
 
 * **NPC inventory**: the NPC sheet gets an *Inventory* tab for the gear that does not fight: equipment,

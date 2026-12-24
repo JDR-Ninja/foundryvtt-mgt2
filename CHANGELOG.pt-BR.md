@@ -10,6 +10,8 @@
 
 ## [0.2.19]
 
+**Verificado no Foundry VTT 14.371.**
+
 ### Novidades
 
 * **Inventário dos PNJ**: a ficha de PNJ ganha uma aba *Inventário* para o equipamento que não serve em

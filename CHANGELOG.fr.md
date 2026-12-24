@@ -6,6 +6,8 @@
 
 ## [0.2.19]
 
+**Vérifié sur Foundry VTT 14.371.**
+
 ### Nouveautés
 
 * **Inventaire des PNJ** : la fiche de PNJ reçoit un onglet *Inventaire* pour l'équipement qui ne sert
